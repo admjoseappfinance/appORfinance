@@ -1002,7 +1002,7 @@
 
         if (isSecure && "serviceWorker" in navigator) {
           var swCode = [
-            "const CACHE_NAME = 'or-finance-pwa-v10';",
+            "const CACHE_NAME = 'or-finance-pwa-v11';",
             "self.addEventListener('install', (event) => {",
             "  self.skipWaiting();",
             "  event.waitUntil(caches.open(CACHE_NAME));",
@@ -1183,6 +1183,20 @@
             .trim();
         }
 
+        function normalizarTexto(texto) {
+          return String(texto || "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase()
+            .trim();
+        }
+
+        function capitalizar(texto) {
+          const limpo = String(texto || "").trim();
+          if (!limpo) return "";
+          return limpo.charAt(0).toUpperCase() + limpo.slice(1);
+        }
+
         function Login({ onLogin }) {
           const [email, setEmail] = useState("");
           const [password, setPassword] = useState("");
@@ -1304,7 +1318,7 @@
               id: 1,
               autor: "ia",
               texto:
-                "Olá! Eu sou a OR IA.\n\nVocê pode falar comigo pelo botão de microfone (🎤) ou digitar comandos como:\n• \"Gastei 20 com gasolina em dinheiro\"\n• \"Recebi 1500 de salário\"\n• \"Qual meu saldo?\"",
+                "Olá! Eu sou a OR IA.\n\nVocê pode falar comigo pelo botão de microfone (🎤) ou digitar comandos como:\n• \"Gastei R$ 12 pneu em dinheiro\"\n• \"Recebi 1500 de salário no Nubank\"\n• \"Transferir 100 da conta Nubank para dinheiro\"\n• \"Qual meu saldo?\"",
             },
           ]);
           const [perguntaIA, setPerguntaIA] = useState("");
@@ -1625,20 +1639,38 @@
             setFaturas(data || []);
           }
 
-          function encontrarContaPorTexto(textoBusca, fallbackConta) {
-            const limpo = String(textoBusca || "").toLowerCase();
-            if (!limpo) return fallbackConta;
+          function localizarConta(textoBusca, excluirConta = null) {
+            const limpo = normalizarTexto(textoBusca);
+            if (!limpo) return null;
 
-            const querDinheiro = /\b(dinheiro|esp[eé]cie|vivo|carteira)\b/.test(limpo);
-            if (querDinheiro) {
-              const contaDinheiro = contas.find((c) => {
-                const tipo = String(c.type || "").toLowerCase();
-                const nome = String(c.name || "").toLowerCase();
+            const excluirId = excluirConta
+              ? String(excluirConta.id ?? excluirConta.uuid)
+              : null;
+
+            const candidatos = contas.filter((c) => {
+              const cid = String(c.id ?? c.uuid);
+              return !excluirId || cid !== excluirId;
+            });
+
+            // 1. Correspondência exata ou por palavras do nome da conta
+            for (const c of candidatos) {
+              const nomeNorm = normalizarTexto(c.name);
+              if (!nomeNorm) continue;
+              const regexNome = new RegExp(`(?:^|\\b)${nomeNorm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\\b|$)`);
+              if (regexNome.test(limpo)) {
+                return c;
+              }
+            }
+
+            // 2. Dinheiro em espécie / carteira
+            if (/\b(dinheiro|especie|vivo|carteira)\b/.test(limpo)) {
+              const contaDinheiro = candidatos.find((c) => {
+                const tipo = normalizarTexto(c.type);
+                const nome = normalizarTexto(c.name);
                 return (
                   tipo === "cash" ||
                   tipo === "dinheiro" ||
                   nome.includes("dinheiro") ||
-                  nome.includes("espécie") ||
                   nome.includes("especie") ||
                   nome.includes("carteira")
                 );
@@ -1646,14 +1678,168 @@
               if (contaDinheiro) return contaDinheiro;
             }
 
-            for (const c of contas) {
-              const nomeC = String(c.name || "").toLowerCase().trim();
-              if (nomeC && limpo.includes(nomeC)) {
-                return c;
-              }
+            // 3. Poupança
+            if (/\b(poupanca|cofrinho|reserva|guardado)\b/.test(limpo)) {
+              const contaPoup = candidatos.find((c) => {
+                const tipo = normalizarTexto(c.type);
+                const nome = normalizarTexto(c.name);
+                return tipo.includes("poup") || nome.includes("poup") || nome.includes("cofrinho");
+              });
+              if (contaPoup) return contaPoup;
             }
 
-            return fallbackConta;
+            return null;
+          }
+
+          function encontrarContaPorTexto(textoBusca, fallbackConta) {
+            return localizarConta(textoBusca) || fallbackConta;
+          }
+
+          function extrairValorNumerico(texto) {
+            const match = String(texto || "").match(
+              /(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)/i
+            );
+            if (!match) return 0;
+            return Number(match[1].replace(",", "."));
+          }
+
+          function limparDescricaoLancamento(textoBruto, nomeContaUsada) {
+            let desc = String(textoBruto || "").trim();
+
+            if (nomeContaUsada) {
+              const nomeEscapado = normalizarTexto(nomeContaUsada).replace(
+                /[.*+?^${}()|[\]\\]/g,
+                "\\$&"
+              );
+              desc = normalizarTexto(desc)
+                .replace(
+                  new RegExp(
+                    `(?:\\b(?:no|na|pelo|pela|via|em|do|da|de|pra|para)\\s+)?${nomeEscapado}(?:\\b|$)`,
+                    "g"
+                  ),
+                  " "
+                )
+                .replace(/\s+/g, " ")
+                .trim();
+
+              // Reaplica mantendo acentos originais quando possível
+              const partesOriginais = String(textoBruto || "").split(/\s+/);
+              const tokensConta = new Set(normalizarTexto(nomeContaUsada).split(/\s+/));
+              const preposicoesConta = new Set([
+                "no",
+                "na",
+                "pelo",
+                "pela",
+                "via",
+                "em",
+                "do",
+                "da",
+                "de",
+                "pra",
+                "para",
+                "dinheiro",
+                "especie",
+                "espécie",
+                "carteira",
+              ]);
+
+              const filtradas = [];
+              for (let i = 0; i < partesOriginais.length; i++) {
+                const tok = normalizarTexto(partesOriginais[i]);
+                if (!tok) continue;
+                if (tokensConta.has(tok)) continue;
+                if (
+                  preposicoesConta.has(tok) &&
+                  (i + 1 < partesOriginais.length &&
+                    (tokensConta.has(normalizarTexto(partesOriginais[i + 1])) ||
+                      preposicoesConta.has(normalizarTexto(partesOriginais[i + 1]))))
+                ) {
+                  continue;
+                }
+                filtradas.push(partesOriginais[i]);
+              }
+
+              desc = filtradas.join(" ").trim();
+            }
+
+            desc = desc
+              .replace(
+                /^(?:de|do|da|em|no|na|com|para|pra|pro|por|pelo|pela)\s+/i,
+                ""
+              )
+              .replace(
+                /\s+(?:em\s+dinheiro|no\s+dinheiro|em\s+esp[eé]cie|na\s+esp[eé]cie|na\s+carteira)$/i,
+                ""
+              )
+              .replace(/\s+/g, " ")
+              .trim();
+
+            return desc;
+          }
+
+          async function executarTransferenciaDados(origem, destino, valor, descricaoTexto) {
+            const idOrigem = origem.id ?? origem.uuid;
+            const idDestino = destino.id ?? destino.uuid;
+
+            if (!idOrigem || !idDestino || String(idOrigem) === String(idDestino)) {
+              return { ok: false, erro: "Escolha duas contas diferentes para transferir." };
+            }
+
+            const valorNum = Number(valor || 0);
+            if (!(valorNum > 0)) {
+              return { ok: false, erro: "Informe um valor válido maior que zero." };
+            }
+
+            const novoSaldoOrigem = Number(origem.balance || 0) - valorNum;
+            const novoSaldoDestino = Number(destino.balance || 0) + valorNum;
+
+            const colOrigem = origem.id !== undefined ? "id" : "uuid";
+            const colDestino = destino.id !== undefined ? "id" : "uuid";
+
+            const { error: erroOrigem } = await supabase
+              .from("accounts")
+              .update({ balance: novoSaldoOrigem })
+              .eq(colOrigem, idOrigem);
+
+            if (erroOrigem) {
+              return { ok: false, erro: `Erro ao debitar ${origem.name}: ${erroOrigem.message}` };
+            }
+
+            const { error: erroDestino } = await supabase
+              .from("accounts")
+              .update({ balance: novoSaldoDestino })
+              .eq(colDestino, idDestino);
+
+            if (erroDestino) {
+              await supabase
+                .from("accounts")
+                .update({ balance: Number(origem.balance || 0) })
+                .eq(colOrigem, idOrigem);
+              return { ok: false, erro: `Erro ao creditar ${destino.name}: ${erroDestino.message}` };
+            }
+
+            const novaTransf = {
+              id: Date.now(),
+              from_account_id: idOrigem,
+              from_account_name: origem.name,
+              to_account_id: idDestino,
+              to_account_name: destino.name,
+              amount: valorNum,
+              description: descricaoTexto?.trim() || `Transferência: ${origem.name} → ${destino.name}`,
+              transfer_date: new Date().toISOString().split("T")[0],
+            };
+
+            const atualizadas = [novaTransf, ...transferencias];
+            setTransferencias(atualizadas);
+            salvarTransferenciasLocal(atualizadas);
+            await carregarContas();
+
+            return {
+              ok: true,
+              novaTransf,
+              novoSaldoOrigem,
+              novoSaldoDestino,
+            };
           }
 
           async function desfazerEntrada(entrada) {
@@ -1814,7 +2000,7 @@
             setProcessandoIA(true);
 
             try {
-              const lower = texto.toLowerCase();
+              const lower = normalizarTexto(texto);
               const hojeStr = new Date().toISOString().split("T")[0];
               const mesAtual = hojeStr.slice(0, 7);
 
@@ -1826,38 +2012,129 @@
               const limiteTotal = cartoes.reduce((acc, c) => acc + Number(c.credit_limit || 0), 0);
               const limiteDisp = cartoes.reduce((acc, c) => acc + Number(c.available_limit || 0), 0);
 
-              const matchSaida = lower.match(
-                /(?:gastei|gasto|paguei|sa[ií]da|comprei)\s+(?:r\$\s*)?(\d+(?:[.,]\d+)?)(?:\s+(?:no|na|em|de|com|para|pro|pra)\s+(.+))?/i
+              // 1. Comando de transferência entre contas
+              const ehTransferencia =
+                /\b(transferir|transfere|transferencia|passar|mover|mandar)\b/.test(lower) &&
+                (/\b(?:de|da|do)\b/.test(lower) || /\b(?:para|pra|pro)\b/.test(lower));
+
+              if (ehTransferencia) {
+                const valorTransfNum = extrairValorNumerico(texto);
+                if (!(valorTransfNum > 0)) {
+                  setMensagensIA((prev) => [
+                    ...prev,
+                    {
+                      id: Date.now() + 1,
+                      autor: "ia",
+                      texto:
+                        "⚠️ Não identifiquei o valor da transferência.\nExemplo: \"Transferir 50 da conta Nubank para dinheiro\".",
+                    },
+                  ]);
+                  return;
+                }
+
+                if (contas.length < 2) {
+                  setMensagensIA((prev) => [
+                    ...prev,
+                    {
+                      id: Date.now() + 1,
+                      autor: "ia",
+                      texto:
+                        "⚠️ Você precisa ter pelo menos 2 contas cadastradas para transferir dinheiro entre elas.",
+                    },
+                  ]);
+                  return;
+                }
+
+                let origem = null;
+                let destino = null;
+
+                const matchOrigemDestino = lower.match(
+                  /(?:da|do|de)\s+(?:conta\s+)?(.+?)\s+(?:para|pra|pro)\s+(?:a\s+conta\s+|conta\s+)?(.+)/i
+                );
+
+                if (matchOrigemDestino) {
+                  origem = localizarConta(matchOrigemDestino[1]);
+                  destino = localizarConta(matchOrigemDestino[2], origem);
+                }
+
+                if (!origem || !destino) {
+                  const partesPara = lower.split(/\b(?:para|pra|pro)\b/);
+                  if (!origem && partesPara[0]) {
+                    origem = localizarConta(partesPara[0]);
+                  }
+                  if (!destino && partesPara[1]) {
+                    destino = localizarConta(partesPara[1], origem);
+                  }
+                }
+
+                if (!origem || !destino) {
+                  const nomesDisponiveis = contas.map((c) => `• ${c.name}`).join("\n");
+                  setMensagensIA((prev) => [
+                    ...prev,
+                    {
+                      id: Date.now() + 1,
+                      autor: "ia",
+                      texto: `⚠️ Não consegui identificar claramente a conta de origem e/ou destino.\n\nContas disponíveis:\n${nomesDisponiveis}\n\nExemplo: "Transferir ${valorTransfNum} da conta ${contas[0].name} para ${contas[1].name}".`,
+                    },
+                  ]);
+                  return;
+                }
+
+                const resultadoTransf = await executarTransferenciaDados(
+                  origem,
+                  destino,
+                  valorTransfNum,
+                  `Transferência via OR IA: ${origem.name} → ${destino.name}`
+                );
+
+                if (!resultadoTransf.ok) {
+                  setMensagensIA((prev) => [
+                    ...prev,
+                    {
+                      id: Date.now() + 1,
+                      autor: "ia",
+                      texto: `❌ ${resultadoTransf.erro}`,
+                    },
+                  ]);
+                  return;
+                }
+
+                setMensagensIA((prev) => [
+                  ...prev,
+                  {
+                    id: Date.now() + 1,
+                    autor: "ia",
+                    texto: `✅ Transferência realizada!\n• Valor: ${moeda(valorTransfNum)}\n• De: ${origem.name} (saldo: ${moeda(resultadoTransf.novoSaldoOrigem)})\n• Para: ${destino.name} (saldo: ${moeda(resultadoTransf.novoSaldoDestino)})`,
+                  },
+                ]);
+                return;
+              }
+
+              // 2. Comando de saída / gasto / pagamento
+              const matchSaida = texto.match(
+                /(?:gastei|gasto|paguei|sa[ií]da|comprei)(?:\s+(?:um|uma|o|a))?\s+(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)(?:\s+(.+))?/i
               );
 
-              if (matchSaida && contas.length > 0) {
-                const valorNum = Number(matchSaida[1].replace(",", "."));
+              if (matchSaida) {
+                const valorNum = Number(String(matchSaida[1]).replace(",", "."));
                 if (valorNum > 0) {
-                  let resto = (matchSaida[2] || "Despesa via OR IA").trim();
-                  const contaAlvo = encontrarContaPorTexto(
-                    `${resto} ${lower}`,
-                    contas[0]
-                  );
-
-                  let descricaoLimpa = resto;
-                  if (contaAlvo?.name) {
-                    descricaoLimpa = descricaoLimpa
-                      .replace(
-                        new RegExp(
-                          `(?:no|na|pelo|pela|via|em|do|da)?\\s*${contaAlvo.name}`,
-                          "i"
-                        ),
-                        ""
-                      )
-                      .trim();
+                  if (!contas.length) {
+                    setMensagensIA((prev) => [
+                      ...prev,
+                      {
+                        id: Date.now() + 1,
+                        autor: "ia",
+                        texto: "⚠️ Cadastre uma conta primeiro na aba 'Contas' para registrar saídas.",
+                      },
+                    ]);
+                    return;
                   }
-                  descricaoLimpa = descricaoLimpa
-                    .replace(/\b(?:em\s+dinheiro|no\s+dinheiro|em\s+esp[eé]cie|na\s+esp[eé]cie)\b/gi, "")
-                    .trim();
 
-                  const descricaoFinal =
-                    (descricaoLimpa || resto || "Despesa via OR IA").charAt(0).toUpperCase() +
-                    (descricaoLimpa || resto || "Despesa via OR IA").slice(1);
+                  const restoBruto = String(matchSaida[2] || "").trim();
+                  const contaAlvo = encontrarContaPorTexto(restoBruto, contas[0]);
+                  const descricaoLimpa = limparDescricaoLancamento(restoBruto, contaAlvo?.name);
+                  const descricaoFinal = capitalizar(descricaoLimpa) || "Saída";
+
                   const idConta = contaAlvo.id ?? contaAlvo.uuid;
                   const colId = contaAlvo.id !== undefined ? "id" : "uuid";
 
@@ -1892,38 +2169,31 @@
                 }
               }
 
-              const matchEntrada = lower.match(
-                /(?:recebi|ganhei|entrada|entrou|depositei)\s+(?:r\$\s*)?(\d+(?:[.,]\d+)?)(?:\s+(?:de|do|da|no|na|em|via|pelo|pela)\s+(.+))?/i
+              // 3. Comando de entrada / recebimento
+              const matchEntrada = texto.match(
+                /(?:recebi|ganhei|entrada|entrou|depositei)(?:\s+(?:um|uma|o|a))?\s+(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)(?:\s+(.+))?/i
               );
 
-              if (matchEntrada && contas.length > 0) {
-                const valorNum = Number(matchEntrada[1].replace(",", "."));
+              if (matchEntrada) {
+                const valorNum = Number(String(matchEntrada[1]).replace(",", "."));
                 if (valorNum > 0) {
-                  let resto = (matchEntrada[2] || "Entrada via OR IA").trim();
-                  const contaAlvo = encontrarContaPorTexto(
-                    `${resto} ${lower}`,
-                    contas[0]
-                  );
-
-                  let descricaoLimpa = resto;
-                  if (contaAlvo?.name) {
-                    descricaoLimpa = descricaoLimpa
-                      .replace(
-                        new RegExp(
-                          `(?:no|na|pelo|pela|via|em|do|da)?\\s*${contaAlvo.name}`,
-                          "i"
-                        ),
-                        ""
-                      )
-                      .trim();
+                  if (!contas.length) {
+                    setMensagensIA((prev) => [
+                      ...prev,
+                      {
+                        id: Date.now() + 1,
+                        autor: "ia",
+                        texto: "⚠️ Cadastre uma conta primeiro na aba 'Contas' para registrar entradas.",
+                      },
+                    ]);
+                    return;
                   }
-                  descricaoLimpa = descricaoLimpa
-                    .replace(/\b(?:em\s+dinheiro|no\s+dinheiro|em\s+esp[eé]cie|na\s+esp[eé]cie)\b/gi, "")
-                    .trim();
 
-                  const descricaoFinal =
-                    (descricaoLimpa || resto || "Entrada via OR IA").charAt(0).toUpperCase() +
-                    (descricaoLimpa || resto || "Entrada via OR IA").slice(1);
+                  const restoBruto = String(matchEntrada[2] || "").trim();
+                  const contaAlvo = encontrarContaPorTexto(restoBruto, contas[0]);
+                  const descricaoLimpa = limparDescricaoLancamento(restoBruto, contaAlvo?.name);
+                  const descricaoFinal = capitalizar(descricaoLimpa) || "Entrada";
+
                   const idConta = contaAlvo.id ?? contaAlvo.uuid;
                   const colId = contaAlvo.id !== undefined ? "id" : "uuid";
 
@@ -1958,17 +2228,27 @@
                 }
               }
 
+              // 4. Consultas e diagnósticos
               let resposta = "";
 
-              if (lower.includes("saldo") || lower.includes("quanto eu tenho") || lower.includes("contas")) {
+              if (
+                lower.includes("saldo") ||
+                lower.includes("quanto eu tenho") ||
+                lower.includes("contas")
+              ) {
                 const listaContas = contas.length
                   ? contas.map((c) => `• ${c.name}: ${moeda(c.balance)}`).join("\n")
                   : "• Nenhuma conta cadastrada ainda.";
                 resposta = `📊 Seu saldo consolidado atual é ${moeda(saldoAtual)}.\n\nPor conta:\n${listaContas}`;
-              } else if (lower.includes("cart") || lower.includes("fatura") || lower.includes("limite")) {
+              } else if (
+                lower.includes("cartao") ||
+                lower.includes("fatura") ||
+                lower.includes("limite")
+              ) {
                 const abertas = faturas.filter((f) => f.status !== "paid");
                 const totalFaturasAbertas = abertas.reduce(
-                  (acc, f) => acc + Math.max(0, Number(f.total_amount || 0) - Number(f.paid_amount || 0)),
+                  (acc, f) =>
+                    acc + Math.max(0, Number(f.total_amount || 0) - Number(f.paid_amount || 0)),
                   0
                 );
                 const listaCartoes = cartoes.length
@@ -1985,14 +2265,18 @@
                 lower.includes("vencimento") ||
                 lower.includes("recorrente") ||
                 lower.includes("parcela") ||
-                lower.includes("dívida") ||
                 lower.includes("divida")
               ) {
-                const pendentesMes = pendentes.filter((b) => String(b.due_date || "").startsWith(mesAtual));
+                const pendentesMes = pendentes.filter((b) =>
+                  String(b.due_date || "").startsWith(mesAtual)
+                );
                 const totalMes = pendentesMes.reduce((acc, b) => acc + Number(b.amount || 0), 0);
                 const proximas = pendentes
                   .slice(0, 5)
-                  .map((b) => `• ${b.description}: ${moeda(b.amount)} (Venc. ${formatarData(b.due_date)})`)
+                  .map(
+                    (b) =>
+                      `• ${b.description}: ${moeda(b.amount)} (Venc. ${formatarData(b.due_date)})`
+                  )
                   .join("\n");
 
                 resposta = `📅 Contas a Pagar e Recorrentes:\n• Pendentes em ${formatarMesAno(mesAtual)}: ${moeda(totalMes)} (${pendentesMes.length})\n• Total geral pendente: ${moeda(totalPendentes)} (${pendentes.length})\n\nPróximos vencimentos:\n${proximas || "• Nenhuma conta pendente!"}`;
@@ -2009,14 +2293,23 @@
                     .join("\n");
                   resposta = `🎯 Suas metas:\n${resumoMetas}`;
                 }
-              } else if (lower.includes("gasto") || lower.includes("saída") || lower.includes("saida") || lower.includes("maior")) {
+              } else if (
+                lower.includes("gasto") ||
+                lower.includes("saida") ||
+                lower.includes("maior")
+              ) {
                 if (!despesas.length) {
                   resposta = "📉 Você ainda não possui saídas registradas.";
                 } else {
-                  const ordenadas = [...despesas].sort((a, b) => Number(b.amount || 0) - Number(a.amount || 0));
+                  const ordenadas = [...despesas].sort(
+                    (a, b) => Number(b.amount || 0) - Number(a.amount || 0)
+                  );
                   const top3 = ordenadas
                     .slice(0, 3)
-                    .map((d, i) => `${i + 1}. ${d.description}: ${moeda(d.amount)} (${formatarData(d.expense_date)})`)
+                    .map(
+                      (d, i) =>
+                        `${i + 1}. ${d.description}: ${moeda(d.amount)} (${formatarData(d.expense_date)})`
+                    )
                     .join("\n");
                   resposta = `📉 Total de saídas: ${moeda(saiTotal)} (${despesas.length} lançamentos).\n\nMaiores gastos:\n${top3}`;
                 }
@@ -2203,71 +2496,22 @@
               return;
             }
 
-            const idOrigem = origem.id ?? origem.uuid;
-            const idDestino = destino.id ?? destino.uuid;
+            const resultado = await executarTransferenciaDados(
+              origem,
+              destino,
+              valorTransf,
+              descricaoTransf
+            );
 
-            if (String(idOrigem) === String(idDestino)) {
-              alert("A conta de origem e a conta de destino devem ser diferentes.");
+            if (!resultado.ok) {
+              alert(resultado.erro);
               return;
             }
-
-            const valor = Number(valorTransf) || 0;
-            if (valor <= 0) {
-              alert("Informe um valor maior que zero para transferir.");
-              return;
-            }
-
-            const novoSaldoOrigem = Number(origem.balance || 0) - valor;
-            const novoSaldoDestino = Number(destino.balance || 0) + valor;
-
-            const colOrigem = origem.id !== undefined ? "id" : "uuid";
-            const colDestino = destino.id !== undefined ? "id" : "uuid";
-
-            const { error: erroOrigem } = await supabase
-              .from("accounts")
-              .update({ balance: novoSaldoOrigem })
-              .eq(colOrigem, idOrigem);
-
-            if (erroOrigem) {
-              alert(`Erro ao debitar conta de origem: ${erroOrigem.message}`);
-              return;
-            }
-
-            const { error: erroDestino } = await supabase
-              .from("accounts")
-              .update({ balance: novoSaldoDestino })
-              .eq(colDestino, idDestino);
-
-            if (erroDestino) {
-              await supabase
-                .from("accounts")
-                .update({ balance: Number(origem.balance || 0) })
-                .eq(colOrigem, idOrigem);
-              alert(`Erro ao creditar conta de destino: ${erroDestino.message}`);
-              return;
-            }
-
-            const novaTransf = {
-              id: Date.now(),
-              from_account_id: idOrigem,
-              from_account_name: origem.name,
-              to_account_id: idDestino,
-              to_account_name: destino.name,
-              amount: valor,
-              description: descricaoTransf.trim() || "Transferência entre contas",
-              transfer_date: new Date().toISOString().split("T")[0],
-            };
-
-            const atualizadas = [novaTransf, ...transferencias];
-            setTransferencias(atualizadas);
-            salvarTransferenciasLocal(atualizadas);
 
             setContaOrigemTransf("");
             setContaDestinoTransf("");
             setValorTransf("");
             setDescricaoTransf("");
-
-            await carregarContas();
             alert("Transferência realizada com sucesso!");
           }
 
@@ -3540,7 +3784,7 @@
                         {mostrarManual && (
                           <div className="settings-section">
                             <div className="manual-box">
-                              <div><strong>1. OR IA e Voz:</strong> Use o botão flutuante inferior direito ou a aba OR IA para falar com voz (🎤) ou digitar comandos.</div>
+                              <div><strong>1. OR IA e Voz:</strong> Use o botão flutuante inferior direito ou a aba OR IA para falar com voz (🎤) ou digitar comandos de gastos, entradas, transferências e consultas.</div>
                               <div><strong>2. Desfazer operações:</strong> Em Entradas e Saídas, clique em <em>Desfazer</em> para excluir o lançamento e estornar o saldo na conta.</div>
                               <div><strong>3. Contas e Dinheiro em espécie:</strong> Cadastre bancos, carteiras ou crie uma conta <em>Dinheiro em espécie</em>.</div>
                               <div><strong>4. Contas a pagar e Contas recorrentes:</strong> Cadastre contas fixas ou parcelamentos/financiamentos.</div>
@@ -3833,7 +4077,7 @@
                             placeholder={
                               ouvindoVoz
                                 ? "Ouvindo você falar..."
-                                : "Fale no microfone ou digite: Gastei 20 com gasolina em dinheiro..."
+                                : "Fale no microfone ou digite: Gastei R$ 12 pneu em dinheiro..."
                             }
                             value={perguntaIA}
                             onChange={(e) => setPerguntaIA(e.target.value)}
@@ -4051,7 +4295,7 @@
                               <label>DESCRIÇÃO</label>
                               <input
                                 required
-                                placeholder="Ex: Mercado, Combustível..."
+                                placeholder="Ex: Mercado, Combustível, Pneu..."
                                 value={descricaoDespesa}
                                 onChange={(e) => setDescricaoDespesa(e.target.value)}
                               />
