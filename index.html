@@ -216,7 +216,7 @@
       }
 
       .content {
-        padding: 38px 42px;
+        padding: 38px 42px 96px;
         max-width: 1450px;
       }
 
@@ -624,7 +624,6 @@
         word-break: break-word;
       }
 
-      /* OR IA Styles */
       .ia-chat-box {
         display: flex;
         flex-direction: column;
@@ -685,6 +684,47 @@
       .ia-input-row {
         display: flex;
         gap: 10px;
+        align-items: center;
+      }
+
+      .mic-button {
+        height: 44px;
+        min-width: 46px;
+        padding: 0 12px;
+        border: 1px solid #2c2c2c;
+        border-radius: 9px;
+        background: #121212;
+        color: #fff;
+        font-size: 16px;
+        flex-shrink: 0;
+      }
+
+      .mic-button.listening {
+        border-color: #f87171;
+        background: #2a0d0d;
+        color: #fca5a5;
+      }
+
+      .fab-ia {
+        position: fixed;
+        right: 22px;
+        bottom: 22px;
+        z-index: 1500;
+        padding: 14px 18px;
+        border: 1px solid #333;
+        border-radius: 999px;
+        background: #fff;
+        color: #050505;
+        font-weight: 800;
+        font-size: 13px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .fab-ia:hover {
+        transform: translateY(-2px);
       }
 
       @media (max-width: 800px) {
@@ -728,7 +768,7 @@
         }
 
         .content {
-          padding: 16px;
+          padding: 16px 16px 92px;
         }
 
         .hero {
@@ -752,6 +792,12 @@
 
         .ia-msg {
           max-width: 94%;
+        }
+
+        .fab-ia {
+          right: 16px;
+          bottom: 16px;
+          padding: 13px 16px;
         }
       }
     </style>
@@ -884,7 +930,7 @@
 
         if (isSecure && "serviceWorker" in navigator) {
           var swCode = [
-            "const CACHE_NAME = 'or-finance-pwa-v7';",
+            "const CACHE_NAME = 'or-finance-pwa-v8';",
             "self.addEventListener('install', (event) => {",
             "  self.skipWaiting();",
             "  event.waitUntil(caches.open(CACHE_NAME));",
@@ -1180,17 +1226,18 @@
           }
         });
 
-        // OR IA States
         const [mensagensIA, setMensagensIA] = useState([
           {
             id: 1,
             autor: "ia",
             texto:
-              "Olá! Eu sou a OR IA, sua inteligência financeira integrada ao OR finance.\n\nPosso analisar seus saldos, faturas, parcelas e metas ou registrar lançamentos direto por aqui.\n\nExperimente perguntar algo ou digitar:\n• \"Gastei 55 no mercado\"\n• \"Recebi 1500 de salário\"",
+              "Olá! Eu sou a OR IA.\n\nVocê pode falar comigo pelo botão de microfone (🎤) ou digitar comandos como:\n• \"Gastei 55 no mercado\"\n• \"Recebi 1500 de salário\"\n• \"Qual meu saldo?\"",
           },
         ]);
         const [perguntaIA, setPerguntaIA] = useState("");
         const [processandoIA, setProcessandoIA] = useState(false);
+        const [ouvindoVoz, setOuvindoVoz] = useState(false);
+        const recognitionRef = useRef(null);
         const chatFimRef = useRef(null);
 
         const [nomeConta, setNomeConta] = useState("");
@@ -1504,7 +1551,52 @@
           setFaturas(data || []);
         }
 
-        // MOTOR OR IA INTEGRADO AOS DADOS DO SUPABASE
+        function alternarVozIA() {
+          const SpeechRecognition =
+            window.SpeechRecognition || window.webkitSpeechRecognition;
+
+          if (!SpeechRecognition) {
+            alert("Seu navegador não suporta reconhecimento de voz. Tente usar o Chrome no Android.");
+            return;
+          }
+
+          if (ouvindoVoz && recognitionRef.current) {
+            recognitionRef.current.stop();
+            setOuvindoVoz(false);
+            return;
+          }
+
+          const recognition = new SpeechRecognition();
+          recognition.lang = "pt-BR";
+          recognition.interimResults = false;
+          recognition.maxAlternatives = 1;
+          recognitionRef.current = recognition;
+
+          recognition.onstart = () => {
+            setOuvindoVoz(true);
+          };
+
+          recognition.onresult = (event) => {
+            const transcricao = event?.results?.[0]?.[0]?.transcript || "";
+            if (transcricao.trim()) {
+              processarComandoIA(transcricao.trim());
+            }
+          };
+
+          recognition.onerror = (event) => {
+            setOuvindoVoz(false);
+            if (event?.error !== "aborted") {
+              alert("Não foi possível capturar a voz. Verifique a permissão do microfone.");
+            }
+          };
+
+          recognition.onend = () => {
+            setOuvindoVoz(false);
+          };
+
+          recognition.start();
+        }
+
         async function processarComandoIA(textoOriginal) {
           const texto = String(textoOriginal || "").trim();
           if (!texto) return;
@@ -1527,7 +1619,6 @@
             const limiteTotal = cartoes.reduce((acc, c) => acc + Number(c.credit_limit || 0), 0);
             const limiteDisp = cartoes.reduce((acc, c) => acc + Number(c.available_limit || 0), 0);
 
-            // 1. Detecção de lançamento rápido de SAÍDA ("gastei 50 no mercado", "paguei 30 de uber", "saída 20 lanche")
             const matchSaida = lower.match(
               /(?:gastei|gasto|paguei|sa[ií]da|comprei)\s+(?:r\$\s*)?(\d+(?:[.,]\d+)?)(?:\s+(?:no|na|em|de|com|para|pro|pra)\s+(.+))?/i
             );
@@ -1578,7 +1669,7 @@
                     {
                       id: Date.now() + 1,
                       autor: "ia",
-                      texto: `✅ Saída registrada com sucesso!\n• Descrição: ${descricaoFinal}\n• Valor: ${moeda(valorNum)}\n• Conta: ${contaAlvo.name}\n• Novo saldo da conta: ${moeda(novoSaldo)}`,
+                      texto: `✅ Saída registrada!\n• Descrição: ${descricaoFinal}\n• Valor: ${moeda(valorNum)}\n• Conta: ${contaAlvo.name}\n• Novo saldo: ${moeda(novoSaldo)}`,
                     },
                   ]);
                   return;
@@ -1586,7 +1677,6 @@
               }
             }
 
-            // 2. Detecção de lançamento rápido de ENTRADA ("recebi 1500 de salário", "ganhei 200 pix", "entrada 500")
             const matchEntrada = lower.match(
               /(?:recebi|ganhei|entrada|entrou|depositei)\s+(?:r\$\s*)?(\d+(?:[.,]\d+)?)(?:\s+(?:de|do|da|no|na|em|via|pelo|pela)\s+(.+))?/i
             );
@@ -1637,7 +1727,7 @@
                     {
                       id: Date.now() + 1,
                       autor: "ia",
-                      texto: `✅ Entrada registrada com sucesso!\n• Descrição: ${descricaoFinal}\n• Valor: ${moeda(valorNum)}\n• Conta: ${contaAlvo.name}\n• Novo saldo da conta: ${moeda(novoSaldo)}`,
+                      texto: `✅ Entrada registrada!\n• Descrição: ${descricaoFinal}\n• Valor: ${moeda(valorNum)}\n• Conta: ${contaAlvo.name}\n• Novo saldo: ${moeda(novoSaldo)}`,
                     },
                   ]);
                   return;
@@ -1645,14 +1735,13 @@
               }
             }
 
-            // 3. Consultas inteligentes sobre os dados reais
             let resposta = "";
 
             if (lower.includes("saldo") || lower.includes("quanto eu tenho") || lower.includes("contas")) {
               const listaContas = contas.length
                 ? contas.map((c) => `• ${c.name}: ${moeda(c.balance)}`).join("\n")
                 : "• Nenhuma conta cadastrada ainda.";
-              resposta = `📊 Seu saldo consolidado atual é ${moeda(saldoAtual)}.\n\nDetalhamento por conta:\n${listaContas}`;
+              resposta = `📊 Seu saldo consolidado atual é ${moeda(saldoAtual)}.\n\nPor conta:\n${listaContas}`;
             } else if (lower.includes("cart") || lower.includes("fatura") || lower.includes("limite")) {
               const abertas = faturas.filter((f) => f.status !== "paid");
               const totalFaturasAbertas = abertas.reduce(
@@ -1663,11 +1752,11 @@
                 ? cartoes
                     .map(
                       (c) =>
-                        `• ${c.name}: Disponível ${moeda(c.available_limit)} de ${moeda(c.credit_limit)} (Vence dia ${c.due_day || "-"})`
+                        `• ${c.name}: Disp. ${moeda(c.available_limit)} de ${moeda(c.credit_limit)} (Vence dia ${c.due_day || "-"})`
                     )
                     .join("\n")
                 : "• Nenhum cartão cadastrado.";
-              resposta = `💳 Resumo de Cartões e Faturas:\n• Limite total: ${moeda(limiteTotal)}\n• Limite disponível: ${moeda(limiteDisp)}\n• Faturas em aberto: ${moeda(totalFaturasAbertas)}\n\nSeus cartões:\n${listaCartoes}`;
+              resposta = `💳 Cartões e Faturas:\n• Limite total: ${moeda(limiteTotal)}\n• Limite disponível: ${moeda(limiteDisp)}\n• Faturas em aberto: ${moeda(totalFaturasAbertas)}\n\n${listaCartoes}`;
             } else if (
               lower.includes("pagar") ||
               lower.includes("vencimento") ||
@@ -1683,10 +1772,10 @@
                 .map((b) => `• ${b.description}: ${moeda(b.amount)} (Venc. ${formatarData(b.due_date)})`)
                 .join("\n");
 
-              resposta = `📅 Contas a Pagar e Recorrentes:\n• Pendentes neste mês (${formatarMesAno(mesAtual)}): ${moeda(totalMes)} (${pendentesMes.length} conta(s))\n• Total geral pendente: ${moeda(totalPendentes)} (${pendentes.length} lançamento(s))\n\nPróximos vencimentos:\n${proximas || "• Nenhuma conta pendente!"}`;
+              resposta = `📅 Contas a Pagar e Recorrentes:\n• Pendentes em ${formatarMesAno(mesAtual)}: ${moeda(totalMes)} (${pendentesMes.length})\n• Total geral pendente: ${moeda(totalPendentes)} (${pendentes.length})\n\nPróximos vencimentos:\n${proximas || "• Nenhuma conta pendente!"}`;
             } else if (lower.includes("meta") || lower.includes("objetivo")) {
               if (!metas.length) {
-                resposta = "🎯 Você ainda não cadastrou metas na aba Metas. Crie uma meta para eu acompanhar seu progresso!";
+                resposta = "🎯 Você ainda não cadastrou metas.";
               } else {
                 const resumoMetas = metas
                   .map((m) => {
@@ -1695,7 +1784,7 @@
                     return `• ${m.titulo}: ${moeda(m.atual)} / ${moeda(m.alvo)} (${pct.toFixed(1)}%) — faltam ${moeda(falta)}`;
                   })
                   .join("\n");
-                resposta = `🎯 Progresso das suas metas:\n${resumoMetas}`;
+                resposta = `🎯 Suas metas:\n${resumoMetas}`;
               }
             } else if (lower.includes("gasto") || lower.includes("saída") || lower.includes("saida") || lower.includes("maior")) {
               if (!despesas.length) {
@@ -1706,23 +1795,22 @@
                   .slice(0, 3)
                   .map((d, i) => `${i + 1}. ${d.description}: ${moeda(d.amount)} (${formatarData(d.expense_date)})`)
                   .join("\n");
-                resposta = `📉 Total de saídas registradas: ${moeda(saiTotal)} (${despesas.length} lançamentos).\n\nMaiores gastos:\n${top3}`;
+                resposta = `📉 Total de saídas: ${moeda(saiTotal)} (${despesas.length} lançamentos).\n\nMaiores gastos:\n${top3}`;
               }
             } else {
-              // Diagnóstico financeiro completo padrão
               const fluxo = entTotal - saiTotal;
               const sobraAposContas = saldoAtual - totalPendentes;
               let dica = "";
 
               if (sobraAposContas < 0) {
-                dica = `⚠️ Atenção: suas contas pendentes (${moeda(totalPendentes)}) superam seu saldo atual (${moeda(saldoAtual)}) em ${moeda(Math.abs(sobraAposContas))}. Priorize quitar as contas com vencimento mais próximo.`;
+                dica = `⚠️ Atenção: contas pendentes (${moeda(totalPendentes)}) superam o saldo (${moeda(saldoAtual)}) em ${moeda(Math.abs(sobraAposContas))}.`;
               } else if (limiteTotal > 0 && limiteDisp / limiteTotal < 0.3) {
-                dica = `💡 Dica: você já comprometeu mais de 70% do seu limite de cartão de crédito. Evite novas parcelas até o fechamento da fatura.`;
+                dica = `💡 Dica: mais de 70% do limite dos cartões está comprometido.`;
               } else {
-                dica = `✅ Saúde financeira positiva! Após cobrir todas as contas pendentes (${moeda(totalPendentes)}), ainda sobram ${moeda(sobraAposContas)} livres.`;
+                dica = `✅ Após as contas pendentes (${moeda(totalPendentes)}), sobram ${moeda(sobraAposContas)}.`;
               }
 
-              resposta = `🤖 Diagnóstico Financeiro OR IA:\n\n• Saldo em contas: ${moeda(saldoAtual)}\n• Total de entradas: ${moeda(entTotal)}\n• Total de saídas: ${moeda(saiTotal)}\n• Balanço (Entradas - Saídas): ${moeda(fluxo)}\n• Contas pendentes: ${moeda(totalPendentes)}\n• Limite disponível em cartões: ${moeda(limiteDisp)}\n\n${dica}`;
+              resposta = `🤖 Diagnóstico OR IA:\n\n• Saldo: ${moeda(saldoAtual)}\n• Entradas: ${moeda(entTotal)}\n• Saídas: ${moeda(saiTotal)}\n• Balanço: ${moeda(fluxo)}\n• Pendentes: ${moeda(totalPendentes)}\n• Limite disponível: ${moeda(limiteDisp)}\n\n${dica}`;
             }
 
             setMensagensIA((prev) => [
@@ -3229,12 +3317,11 @@
                       {mostrarManual && (
                         <div className="settings-section">
                           <div className="manual-box">
-                            <div><strong>1. OR IA:</strong> Converse com a inteligência artificial integrada para diagnosticar suas finanças ou registrar entradas e saídas digitando naturalmente.</div>
-                            <div><strong>2. Contas e Dinheiro em espécie:</strong> Cadastre bancos, carteiras ou crie uma conta <em>Dinheiro em espécie</em> para controlar o dinheiro físico separado.</div>
-                            <div><strong>3. Entradas, Saídas e Transferências:</strong> Use <em>Entradas</em> e <em>Saídas</em> para ganhos e gastos, e <em>Transferências</em> para mover saldo de uma conta para outra sem lançar saída e entrada separadas.</div>
-                            <div><strong>4. Contas a pagar e Contas recorrentes:</strong> Cadastre contas fixas (internet, aluguel) ou parcelamentos/financiamentos projetando os próximos meses. Toque em <em>Pagar</em> e informe desconto se pagar antecipado.</div>
-                            <div><strong>5. Cartões e Faturas:</strong> Cadastre cartões com limite, fechamento e vencimento, lance compras à vista ou parceladas e pague faturas ou parcelas.</div>
-                            <div><strong>6. Metas e Relatórios:</strong> Acompanhe o progresso das suas metas e veja o balanço geral de entradas, saídas e saldos.</div>
+                            <div><strong>1. OR IA e Voz:</strong> Use o botão flutuante inferior direito ou a aba OR IA para falar com voz (🎤) ou digitar comandos.</div>
+                            <div><strong>2. Contas e Dinheiro em espécie:</strong> Cadastre bancos, carteiras ou crie uma conta <em>Dinheiro em espécie</em>.</div>
+                            <div><strong>3. Entradas, Saídas e Transferências:</strong> Registre movimentações ou transfira saldo entre contas.</div>
+                            <div><strong>4. Contas a pagar e Contas recorrentes:</strong> Cadastre contas fixas ou parcelamentos/financiamentos.</div>
+                            <div><strong>5. Cartões, Metas e Relatórios:</strong> Acompanhe faturas, parcelas, objetivos e balanço geral.</div>
                           </div>
                         </div>
                       )}
@@ -3442,7 +3529,7 @@
                     <div className="panel">
                       <div className="panel-title">
                         <div>
-                          <span>INTELIGÊNCIA FINANCEIRA INTEGRADA</span>
+                          <span>INTELIGÊNCIA FINANCEIRA + VOZ</span>
                           <h2>Assistente OR IA</h2>
                         </div>
                         <button
@@ -3453,7 +3540,7 @@
                               {
                                 id: Date.now(),
                                 autor: "ia",
-                                texto: "Histórico limpo! Como posso ajudar nas suas finanças agora?",
+                                texto: "Histórico limpo! Fale no microfone (🎤) ou digite seu comando.",
                               },
                             ])
                           }
@@ -3520,11 +3607,24 @@
                         }}
                       >
                         <input
-                          placeholder="Pergunte algo ou digite: Gastei 40 no almoço..."
+                          placeholder={
+                            ouvindoVoz
+                              ? "Ouvindo você falar..."
+                              : "Fale no microfone ou digite: Gastei 40 no almoço..."
+                          }
                           value={perguntaIA}
                           onChange={(e) => setPerguntaIA(e.target.value)}
                           disabled={processandoIA}
                         />
+                        <button
+                          type="button"
+                          className={`mic-button ${ouvindoVoz ? "listening" : ""}`}
+                          onClick={alternarVozIA}
+                          title={ouvindoVoz ? "Parar gravação de voz" : "Falar com a OR IA"}
+                          disabled={processandoIA}
+                        >
+                          {ouvindoVoz ? "⏹" : "🎤"}
+                        </button>
                         <button
                           type="submit"
                           className="primary-button"
@@ -4790,6 +4890,18 @@
                     </div>
                   )}
                 </section>
+
+                {active !== "OR IA" && (
+                  <button
+                    type="button"
+                    className="fab-ia"
+                    onClick={() => setActive("OR IA")}
+                    title="Abrir OR IA"
+                  >
+                    <span>✦</span>
+                    <span>OR IA</span>
+                  </button>
+                )}
               </main>
             </div>
           </div>
