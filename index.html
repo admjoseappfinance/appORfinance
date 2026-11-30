@@ -14,7 +14,7 @@
     <title translate="no">OR finance</title>
 
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react.production.min.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -930,7 +930,7 @@
 
         if (isSecure && "serviceWorker" in navigator) {
           var swCode = [
-            "const CACHE_NAME = 'or-finance-pwa-v8';",
+            "const CACHE_NAME = 'or-finance-pwa-v9';",
             "self.addEventListener('install', (event) => {",
             "  self.skipWaiting();",
             "  event.waitUntil(caches.open(CACHE_NAME));",
@@ -1231,12 +1231,13 @@
             id: 1,
             autor: "ia",
             texto:
-              "Olá! Eu sou a OR IA.\n\nVocê pode falar comigo pelo botão de microfone (🎤) ou digitar comandos como:\n• \"Gastei 55 no mercado\"\n• \"Recebi 1500 de salário\"\n• \"Qual meu saldo?\"",
+              "Olá! Eu sou a OR IA.\n\nVocê pode falar comigo pelo botão de microfone (🎤) ou digitar comandos como:\n• \"Gastei 20 com gasolina em dinheiro\"\n• \"Recebi 1500 de salário\"\n• \"Qual meu saldo?\"",
           },
         ]);
         const [perguntaIA, setPerguntaIA] = useState("");
         const [processandoIA, setProcessandoIA] = useState(false);
         const [ouvindoVoz, setOuvindoVoz] = useState(false);
+        const [desfazendoId, setDesfazendoId] = useState(null);
         const recognitionRef = useRef(null);
         const chatFimRef = useRef(null);
 
@@ -1551,6 +1552,139 @@
           setFaturas(data || []);
         }
 
+        function encontrarContaPorTexto(textoBusca, fallbackConta) {
+          const limpo = String(textoBusca || "").toLowerCase();
+          if (!limpo) return fallbackConta;
+
+          const querDinheiro = /\b(dinheiro|esp[eé]cie|vivo|carteira)\b/.test(limpo);
+          if (querDinheiro) {
+            const contaDinheiro = contas.find((c) => {
+              const tipo = String(c.type || "").toLowerCase();
+              const nome = String(c.name || "").toLowerCase();
+              return (
+                tipo === "cash" ||
+                tipo === "dinheiro" ||
+                nome.includes("dinheiro") ||
+                nome.includes("espécie") ||
+                nome.includes("especie") ||
+                nome.includes("carteira")
+              );
+            });
+            if (contaDinheiro) return contaDinheiro;
+          }
+
+          for (const c of contas) {
+            const nomeC = String(c.name || "").toLowerCase().trim();
+            if (nomeC && limpo.includes(nomeC)) {
+              return c;
+            }
+          }
+
+          return fallbackConta;
+        }
+
+        async function desfazerEntrada(entrada) {
+          if (!entrada?.id || desfazendoId) return;
+
+          const confirmar = window.confirm(
+            `Deseja desfazer a entrada "${entrada.description}" no valor de ${moeda(
+              entrada.amount
+            )}? O valor será estornado da conta.`
+          );
+          if (!confirmar) return;
+
+          setDesfazendoId(`in-${entrada.id}`);
+          try {
+            const valor = Number(entrada.amount || 0);
+            const conta = contas.find(
+              (c) => String(c.id ?? c.uuid) === String(entrada.account_id)
+            );
+
+            if (conta) {
+              const idConta = conta.id ?? conta.uuid;
+              const colId = conta.id !== undefined ? "id" : "uuid";
+              const novoSaldo = Number(conta.balance || 0) - valor;
+
+              const { error: erroSaldo } = await supabase
+                .from("accounts")
+                .update({ balance: novoSaldo })
+                .eq(colId, idConta);
+
+              if (erroSaldo) {
+                alert(`Erro ao estornar saldo da conta: ${erroSaldo.message}`);
+                return;
+              }
+            }
+
+            const { error: erroDelete } = await supabase
+              .from("incomes")
+              .delete()
+              .eq("id", entrada.id);
+
+            if (erroDelete) {
+              alert(`Erro ao desfazer entrada: ${erroDelete.message}`);
+              return;
+            }
+
+            await carregarContas();
+            await carregarEntradas();
+            alert("Entrada desfeita e saldo estornado com sucesso!");
+          } finally {
+            setDesfazendoId(null);
+          }
+        }
+
+        async function desfazerDespesa(despesa) {
+          if (!despesa?.id || desfazendoId) return;
+
+          const confirmar = window.confirm(
+            `Deseja desfazer a saída "${despesa.description}" no valor de ${moeda(
+              despesa.amount
+            )}? O valor será devolvido para a conta.`
+          );
+          if (!confirmar) return;
+
+          setDesfazendoId(`out-${despesa.id}`);
+          try {
+            const valor = Number(despesa.amount || 0);
+            const conta = contas.find(
+              (c) => String(c.id ?? c.uuid) === String(despesa.account_id)
+            );
+
+            if (conta) {
+              const idConta = conta.id ?? conta.uuid;
+              const colId = conta.id !== undefined ? "id" : "uuid";
+              const novoSaldo = Number(conta.balance || 0) + valor;
+
+              const { error: erroSaldo } = await supabase
+                .from("accounts")
+                .update({ balance: novoSaldo })
+                .eq(colId, idConta);
+
+              if (erroSaldo) {
+                alert(`Erro ao estornar saldo da conta: ${erroSaldo.message}`);
+                return;
+              }
+            }
+
+            const { error: erroDelete } = await supabase
+              .from("expenses")
+              .delete()
+              .eq("id", despesa.id);
+
+            if (erroDelete) {
+              alert(`Erro ao desfazer saída: ${erroDelete.message}`);
+              return;
+            }
+
+            await carregarContas();
+            await carregarDespesas();
+            alert("Saída desfeita e saldo devolvido com sucesso!");
+          } finally {
+            setDesfazendoId(null);
+          }
+        }
+
         function alternarVozIA() {
           const SpeechRecognition =
             window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1627,22 +1761,30 @@
               const valorNum = Number(matchSaida[1].replace(",", "."));
               if (valorNum > 0) {
                 let resto = (matchSaida[2] || "Despesa via OR IA").trim();
-                let contaAlvo = contas[0];
+                const contaAlvo = encontrarContaPorTexto(
+                  `${resto} ${lower}`,
+                  contas[0]
+                );
 
-                for (const c of contas) {
-                  const nomeC = String(c.name || "").toLowerCase();
-                  if (nomeC && resto.toLowerCase().includes(nomeC)) {
-                    contaAlvo = c;
-                    resto = resto
-                      .replace(new RegExp(`(?:no|na|pelo|pela|via|em|do|da)?\\s*${c.name}`, "i"), "")
-                      .trim();
-                    break;
-                  }
+                let descricaoLimpa = resto;
+                if (contaAlvo?.name) {
+                  descricaoLimpa = descricaoLimpa
+                    .replace(
+                      new RegExp(
+                        `(?:no|na|pelo|pela|via|em|do|da)?\\s*${contaAlvo.name}`,
+                        "i"
+                      ),
+                      ""
+                    )
+                    .trim();
                 }
+                descricaoLimpa = descricaoLimpa
+                  .replace(/\b(?:em\s+dinheiro|no\s+dinheiro|em\s+esp[eé]cie|na\s+esp[eé]cie)\b/gi, "")
+                  .trim();
 
                 const descricaoFinal =
-                  (resto || "Despesa via OR IA").charAt(0).toUpperCase() +
-                  (resto || "Despesa via OR IA").slice(1);
+                  (descricaoLimpa || resto || "Despesa via OR IA").charAt(0).toUpperCase() +
+                  (descricaoLimpa || resto || "Despesa via OR IA").slice(1);
                 const idConta = contaAlvo.id ?? contaAlvo.uuid;
                 const colId = contaAlvo.id !== undefined ? "id" : "uuid";
 
@@ -1669,7 +1811,7 @@
                     {
                       id: Date.now() + 1,
                       autor: "ia",
-                      texto: `✅ Saída registrada!\n• Descrição: ${descricaoFinal}\n• Valor: ${moeda(valorNum)}\n• Conta: ${contaAlvo.name}\n• Novo saldo: ${moeda(novoSaldo)}`,
+                      texto: `✅ Saída registrada!\n• Descrição: ${descricaoFinal}\n• Valor: ${moeda(valorNum)}\n• Conta: ${contaAlvo.name}\n• Novo saldo: ${moeda(novoSaldo)}\n\nSe precisar corrigir, vá em "Saídas" e clique em "Desfazer".`,
                     },
                   ]);
                   return;
@@ -1685,22 +1827,30 @@
               const valorNum = Number(matchEntrada[1].replace(",", "."));
               if (valorNum > 0) {
                 let resto = (matchEntrada[2] || "Entrada via OR IA").trim();
-                let contaAlvo = contas[0];
+                const contaAlvo = encontrarContaPorTexto(
+                  `${resto} ${lower}`,
+                  contas[0]
+                );
 
-                for (const c of contas) {
-                  const nomeC = String(c.name || "").toLowerCase();
-                  if (nomeC && resto.toLowerCase().includes(nomeC)) {
-                    contaAlvo = c;
-                    resto = resto
-                      .replace(new RegExp(`(?:no|na|pelo|pela|via|em|do|da)?\\s*${c.name}`, "i"), "")
-                      .trim();
-                    break;
-                  }
+                let descricaoLimpa = resto;
+                if (contaAlvo?.name) {
+                  descricaoLimpa = descricaoLimpa
+                    .replace(
+                      new RegExp(
+                        `(?:no|na|pelo|pela|via|em|do|da)?\\s*${contaAlvo.name}`,
+                        "i"
+                      ),
+                      ""
+                    )
+                    .trim();
                 }
+                descricaoLimpa = descricaoLimpa
+                  .replace(/\b(?:em\s+dinheiro|no\s+dinheiro|em\s+esp[eé]cie|na\s+esp[eé]cie)\b/gi, "")
+                  .trim();
 
                 const descricaoFinal =
-                  (resto || "Entrada via OR IA").charAt(0).toUpperCase() +
-                  (resto || "Entrada via OR IA").slice(1);
+                  (descricaoLimpa || resto || "Entrada via OR IA").charAt(0).toUpperCase() +
+                  (descricaoLimpa || resto || "Entrada via OR IA").slice(1);
                 const idConta = contaAlvo.id ?? contaAlvo.uuid;
                 const colId = contaAlvo.id !== undefined ? "id" : "uuid";
 
@@ -1727,7 +1877,7 @@
                     {
                       id: Date.now() + 1,
                       autor: "ia",
-                      texto: `✅ Entrada registrada!\n• Descrição: ${descricaoFinal}\n• Valor: ${moeda(valorNum)}\n• Conta: ${contaAlvo.name}\n• Novo saldo: ${moeda(novoSaldo)}`,
+                      texto: `✅ Entrada registrada!\n• Descrição: ${descricaoFinal}\n• Valor: ${moeda(valorNum)}\n• Conta: ${contaAlvo.name}\n• Novo saldo: ${moeda(novoSaldo)}\n\nSe precisar corrigir, vá em "Entradas" e clique em "Desfazer".`,
                     },
                   ]);
                   return;
@@ -3318,8 +3468,8 @@
                         <div className="settings-section">
                           <div className="manual-box">
                             <div><strong>1. OR IA e Voz:</strong> Use o botão flutuante inferior direito ou a aba OR IA para falar com voz (🎤) ou digitar comandos.</div>
-                            <div><strong>2. Contas e Dinheiro em espécie:</strong> Cadastre bancos, carteiras ou crie uma conta <em>Dinheiro em espécie</em>.</div>
-                            <div><strong>3. Entradas, Saídas e Transferências:</strong> Registre movimentações ou transfira saldo entre contas.</div>
+                            <div><strong>2. Desfazer operações:</strong> Em Entradas e Saídas, clique em <em>Desfazer</em> para excluir o lançamento e estornar o saldo na conta.</div>
+                            <div><strong>3. Contas e Dinheiro em espécie:</strong> Cadastre bancos, carteiras ou crie uma conta <em>Dinheiro em espécie</em>.</div>
                             <div><strong>4. Contas a pagar e Contas recorrentes:</strong> Cadastre contas fixas ou parcelamentos/financiamentos.</div>
                             <div><strong>5. Cartões, Metas e Relatórios:</strong> Acompanhe faturas, parcelas, objetivos e balanço geral.</div>
                           </div>
@@ -3610,7 +3760,7 @@
                           placeholder={
                             ouvindoVoz
                               ? "Ouvindo você falar..."
-                              : "Fale no microfone ou digite: Gastei 40 no almoço..."
+                              : "Fale no microfone ou digite: Gastei 20 com gasolina em dinheiro..."
                           }
                           value={perguntaIA}
                           onChange={(e) => setPerguntaIA(e.target.value)}
@@ -3792,9 +3942,21 @@
                                   {nomeContaPorId(item.account_id)}
                                 </small>
                               </div>
-                              <strong style={{ color: "#4ade80" }}>
-                                + {exibirValor(item.amount)}
-                              </strong>
+                              <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                                <strong style={{ color: "#4ade80" }}>
+                                  + {exibirValor(item.amount)}
+                                </strong>
+                                <button
+                                  type="button"
+                                  className="secondary-button"
+                                  disabled={desfazendoId === `in-${item.id}`}
+                                  onClick={() => desfazerEntrada(item)}
+                                >
+                                  {desfazendoId === `in-${item.id}`
+                                    ? "Desfazendo..."
+                                    : "Desfazer"}
+                                </button>
+                              </div>
                             </div>
                           ))}
                         </div>
@@ -3870,9 +4032,21 @@
                                   {nomeContaPorId(item.account_id)}
                                 </small>
                               </div>
-                              <strong style={{ color: "#f87171" }}>
-                                - {exibirValor(item.amount)}
-                              </strong>
+                              <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                                <strong style={{ color: "#f87171" }}>
+                                  - {exibirValor(item.amount)}
+                                </strong>
+                                <button
+                                  type="button"
+                                  className="secondary-button"
+                                  disabled={desfazendoId === `out-${item.id}`}
+                                  onClick={() => desfazerDespesa(item)}
+                                >
+                                  {desfazendoId === `out-${item.id}`
+                                    ? "Desfazendo..."
+                                    : "Desfazer"}
+                                </button>
+                              </div>
                             </div>
                           ))}
                         </div>
