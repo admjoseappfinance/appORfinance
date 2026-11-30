@@ -624,6 +624,69 @@
         word-break: break-word;
       }
 
+      /* OR IA Styles */
+      .ia-chat-box {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        max-height: 440px;
+        overflow-y: auto;
+        padding: 16px;
+        border: 1px solid #1c1c1c;
+        border-radius: 14px;
+        background: #080808;
+        margin-bottom: 14px;
+      }
+
+      .ia-msg {
+        max-width: 85%;
+        padding: 12px 15px;
+        border-radius: 14px;
+        font-size: 13.5px;
+        line-height: 1.55;
+        white-space: pre-line;
+      }
+
+      .ia-msg-bot {
+        align-self: flex-start;
+        background: #121212;
+        border: 1px solid #242424;
+        color: #eee;
+      }
+
+      .ia-msg-user {
+        align-self: flex-end;
+        background: #fff;
+        color: #050505;
+        font-weight: 500;
+      }
+
+      .ia-chips {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+
+      .ia-chip {
+        padding: 8px 12px;
+        border: 1px solid #2a2a2a;
+        border-radius: 999px;
+        background: #111;
+        color: #ccc;
+        font-size: 12px;
+      }
+
+      .ia-chip:hover {
+        border-color: #fff;
+        color: #fff;
+      }
+
+      .ia-input-row {
+        display: flex;
+        gap: 10px;
+      }
+
       @media (max-width: 800px) {
         .sidebar {
           left: 0;
@@ -685,6 +748,10 @@
 
         .dashboard-grid {
           grid-template-columns: 1fr;
+        }
+
+        .ia-msg {
+          max-width: 94%;
         }
       }
     </style>
@@ -817,7 +884,7 @@
 
         if (isSecure && "serviceWorker" in navigator) {
           var swCode = [
-            "const CACHE_NAME = 'or-finance-pwa-v6';",
+            "const CACHE_NAME = 'or-finance-pwa-v7';",
             "self.addEventListener('install', (event) => {",
             "  self.skipWaiting();",
             "  event.waitUntil(caches.open(CACHE_NAME));",
@@ -859,7 +926,7 @@
     </script>
 
     <script type="text/babel">
-      const { useEffect, useState, Component } = React;
+      const { useEffect, useState, useRef, Component } = React;
 
       const SUPABASE_URL = "https://qprlpwyvssxjzcftkgav.supabase.co";
       const SUPABASE_KEY = "sb_publishable_hGG9yCIjIcvmIqo69n5nRQ_uImcekYe";
@@ -872,6 +939,7 @@
 
       const menu = [
         "Início",
+        "OR IA",
         "Contas",
         "Entradas",
         "Saídas",
@@ -1112,6 +1180,19 @@
           }
         });
 
+        // OR IA States
+        const [mensagensIA, setMensagensIA] = useState([
+          {
+            id: 1,
+            autor: "ia",
+            texto:
+              "Olá! Eu sou a OR IA, sua inteligência financeira integrada ao OR finance.\n\nPosso analisar seus saldos, faturas, parcelas e metas ou registrar lançamentos direto por aqui.\n\nExperimente perguntar algo ou digitar:\n• \"Gastei 55 no mercado\"\n• \"Recebi 1500 de salário\"",
+          },
+        ]);
+        const [perguntaIA, setPerguntaIA] = useState("");
+        const [processandoIA, setProcessandoIA] = useState(false);
+        const chatFimRef = useRef(null);
+
         const [nomeConta, setNomeConta] = useState("");
         const [tipoConta, setTipoConta] = useState("corrente");
         const [saldoConta, setSaldoConta] = useState("");
@@ -1201,6 +1282,12 @@
         const [confirmarSenha, setConfirmarSenha] = useState("");
         const [alterandoSenha, setAlterandoSenha] = useState(false);
         const [resetandoConta, setResetandoConta] = useState(false);
+
+        useEffect(() => {
+          if (chatFimRef.current) {
+            chatFimRef.current.scrollIntoView({ behavior: "smooth" });
+          }
+        }, [mensagensIA, active]);
 
         useEffect(() => {
           function handleBeforeInstallPrompt(e) {
@@ -1415,6 +1502,236 @@
             return;
           }
           setFaturas(data || []);
+        }
+
+        // MOTOR OR IA INTEGRADO AOS DADOS DO SUPABASE
+        async function processarComandoIA(textoOriginal) {
+          const texto = String(textoOriginal || "").trim();
+          if (!texto) return;
+
+          const msgUsuario = { id: Date.now(), autor: "user", texto };
+          setMensagensIA((prev) => [...prev, msgUsuario]);
+          setPerguntaIA("");
+          setProcessandoIA(true);
+
+          try {
+            const lower = texto.toLowerCase();
+            const hojeStr = new Date().toISOString().split("T")[0];
+            const mesAtual = hojeStr.slice(0, 7);
+
+            const saldoAtual = contas.reduce((acc, c) => acc + Number(c.balance || 0), 0);
+            const entTotal = entradas.reduce((acc, e) => acc + Number(e.amount || 0), 0);
+            const saiTotal = despesas.reduce((acc, d) => acc + Number(d.amount || 0), 0);
+            const pendentes = contasPagar.filter((b) => b.status !== "paid");
+            const totalPendentes = pendentes.reduce((acc, b) => acc + Number(b.amount || 0), 0);
+            const limiteTotal = cartoes.reduce((acc, c) => acc + Number(c.credit_limit || 0), 0);
+            const limiteDisp = cartoes.reduce((acc, c) => acc + Number(c.available_limit || 0), 0);
+
+            // 1. Detecção de lançamento rápido de SAÍDA ("gastei 50 no mercado", "paguei 30 de uber", "saída 20 lanche")
+            const matchSaida = lower.match(
+              /(?:gastei|gasto|paguei|sa[ií]da|comprei)\s+(?:r\$\s*)?(\d+(?:[.,]\d+)?)(?:\s+(?:no|na|em|de|com|para|pro|pra)\s+(.+))?/i
+            );
+
+            if (matchSaida && contas.length > 0) {
+              const valorNum = Number(matchSaida[1].replace(",", "."));
+              if (valorNum > 0) {
+                let resto = (matchSaida[2] || "Despesa via OR IA").trim();
+                let contaAlvo = contas[0];
+
+                for (const c of contas) {
+                  const nomeC = String(c.name || "").toLowerCase();
+                  if (nomeC && resto.toLowerCase().includes(nomeC)) {
+                    contaAlvo = c;
+                    resto = resto
+                      .replace(new RegExp(`(?:no|na|pelo|pela|via|em|do|da)?\\s*${c.name}`, "i"), "")
+                      .trim();
+                    break;
+                  }
+                }
+
+                const descricaoFinal =
+                  (resto || "Despesa via OR IA").charAt(0).toUpperCase() +
+                  (resto || "Despesa via OR IA").slice(1);
+                const idConta = contaAlvo.id ?? contaAlvo.uuid;
+                const colId = contaAlvo.id !== undefined ? "id" : "uuid";
+
+                const { error } = await supabase.from("expenses").insert({
+                  user_id: userId,
+                  account_id: idConta,
+                  description: descricaoFinal,
+                  amount: valorNum,
+                  expense_date: hojeStr,
+                });
+
+                if (!error) {
+                  const novoSaldo = Number(contaAlvo.balance || 0) - valorNum;
+                  await supabase
+                    .from("accounts")
+                    .update({ balance: novoSaldo })
+                    .eq(colId, idConta);
+
+                  await carregarContas();
+                  await carregarDespesas();
+
+                  setMensagensIA((prev) => [
+                    ...prev,
+                    {
+                      id: Date.now() + 1,
+                      autor: "ia",
+                      texto: `✅ Saída registrada com sucesso!\n• Descrição: ${descricaoFinal}\n• Valor: ${moeda(valorNum)}\n• Conta: ${contaAlvo.name}\n• Novo saldo da conta: ${moeda(novoSaldo)}`,
+                    },
+                  ]);
+                  return;
+                }
+              }
+            }
+
+            // 2. Detecção de lançamento rápido de ENTRADA ("recebi 1500 de salário", "ganhei 200 pix", "entrada 500")
+            const matchEntrada = lower.match(
+              /(?:recebi|ganhei|entrada|entrou|depositei)\s+(?:r\$\s*)?(\d+(?:[.,]\d+)?)(?:\s+(?:de|do|da|no|na|em|via|pelo|pela)\s+(.+))?/i
+            );
+
+            if (matchEntrada && contas.length > 0) {
+              const valorNum = Number(matchEntrada[1].replace(",", "."));
+              if (valorNum > 0) {
+                let resto = (matchEntrada[2] || "Entrada via OR IA").trim();
+                let contaAlvo = contas[0];
+
+                for (const c of contas) {
+                  const nomeC = String(c.name || "").toLowerCase();
+                  if (nomeC && resto.toLowerCase().includes(nomeC)) {
+                    contaAlvo = c;
+                    resto = resto
+                      .replace(new RegExp(`(?:no|na|pelo|pela|via|em|do|da)?\\s*${c.name}`, "i"), "")
+                      .trim();
+                    break;
+                  }
+                }
+
+                const descricaoFinal =
+                  (resto || "Entrada via OR IA").charAt(0).toUpperCase() +
+                  (resto || "Entrada via OR IA").slice(1);
+                const idConta = contaAlvo.id ?? contaAlvo.uuid;
+                const colId = contaAlvo.id !== undefined ? "id" : "uuid";
+
+                const { error } = await supabase.from("incomes").insert({
+                  user_id: userId,
+                  account_id: idConta,
+                  description: descricaoFinal,
+                  amount: valorNum,
+                  income_date: hojeStr,
+                });
+
+                if (!error) {
+                  const novoSaldo = Number(contaAlvo.balance || 0) + valorNum;
+                  await supabase
+                    .from("accounts")
+                    .update({ balance: novoSaldo })
+                    .eq(colId, idConta);
+
+                  await carregarContas();
+                  await carregarEntradas();
+
+                  setMensagensIA((prev) => [
+                    ...prev,
+                    {
+                      id: Date.now() + 1,
+                      autor: "ia",
+                      texto: `✅ Entrada registrada com sucesso!\n• Descrição: ${descricaoFinal}\n• Valor: ${moeda(valorNum)}\n• Conta: ${contaAlvo.name}\n• Novo saldo da conta: ${moeda(novoSaldo)}`,
+                    },
+                  ]);
+                  return;
+                }
+              }
+            }
+
+            // 3. Consultas inteligentes sobre os dados reais
+            let resposta = "";
+
+            if (lower.includes("saldo") || lower.includes("quanto eu tenho") || lower.includes("contas")) {
+              const listaContas = contas.length
+                ? contas.map((c) => `• ${c.name}: ${moeda(c.balance)}`).join("\n")
+                : "• Nenhuma conta cadastrada ainda.";
+              resposta = `📊 Seu saldo consolidado atual é ${moeda(saldoAtual)}.\n\nDetalhamento por conta:\n${listaContas}`;
+            } else if (lower.includes("cart") || lower.includes("fatura") || lower.includes("limite")) {
+              const abertas = faturas.filter((f) => f.status !== "paid");
+              const totalFaturasAbertas = abertas.reduce(
+                (acc, f) => acc + Math.max(0, Number(f.total_amount || 0) - Number(f.paid_amount || 0)),
+                0
+              );
+              const listaCartoes = cartoes.length
+                ? cartoes
+                    .map(
+                      (c) =>
+                        `• ${c.name}: Disponível ${moeda(c.available_limit)} de ${moeda(c.credit_limit)} (Vence dia ${c.due_day || "-"})`
+                    )
+                    .join("\n")
+                : "• Nenhum cartão cadastrado.";
+              resposta = `💳 Resumo de Cartões e Faturas:\n• Limite total: ${moeda(limiteTotal)}\n• Limite disponível: ${moeda(limiteDisp)}\n• Faturas em aberto: ${moeda(totalFaturasAbertas)}\n\nSeus cartões:\n${listaCartoes}`;
+            } else if (
+              lower.includes("pagar") ||
+              lower.includes("vencimento") ||
+              lower.includes("recorrente") ||
+              lower.includes("parcela") ||
+              lower.includes("dívida") ||
+              lower.includes("divida")
+            ) {
+              const pendentesMes = pendentes.filter((b) => String(b.due_date || "").startsWith(mesAtual));
+              const totalMes = pendentesMes.reduce((acc, b) => acc + Number(b.amount || 0), 0);
+              const proximas = pendentes
+                .slice(0, 5)
+                .map((b) => `• ${b.description}: ${moeda(b.amount)} (Venc. ${formatarData(b.due_date)})`)
+                .join("\n");
+
+              resposta = `📅 Contas a Pagar e Recorrentes:\n• Pendentes neste mês (${formatarMesAno(mesAtual)}): ${moeda(totalMes)} (${pendentesMes.length} conta(s))\n• Total geral pendente: ${moeda(totalPendentes)} (${pendentes.length} lançamento(s))\n\nPróximos vencimentos:\n${proximas || "• Nenhuma conta pendente!"}`;
+            } else if (lower.includes("meta") || lower.includes("objetivo")) {
+              if (!metas.length) {
+                resposta = "🎯 Você ainda não cadastrou metas na aba Metas. Crie uma meta para eu acompanhar seu progresso!";
+              } else {
+                const resumoMetas = metas
+                  .map((m) => {
+                    const pct = m.alvo > 0 ? Math.min(100, (m.atual / m.alvo) * 100) : 0;
+                    const falta = Math.max(0, Number(m.alvo || 0) - Number(m.atual || 0));
+                    return `• ${m.titulo}: ${moeda(m.atual)} / ${moeda(m.alvo)} (${pct.toFixed(1)}%) — faltam ${moeda(falta)}`;
+                  })
+                  .join("\n");
+                resposta = `🎯 Progresso das suas metas:\n${resumoMetas}`;
+              }
+            } else if (lower.includes("gasto") || lower.includes("saída") || lower.includes("saida") || lower.includes("maior")) {
+              if (!despesas.length) {
+                resposta = "📉 Você ainda não possui saídas registradas.";
+              } else {
+                const ordenadas = [...despesas].sort((a, b) => Number(b.amount || 0) - Number(a.amount || 0));
+                const top3 = ordenadas
+                  .slice(0, 3)
+                  .map((d, i) => `${i + 1}. ${d.description}: ${moeda(d.amount)} (${formatarData(d.expense_date)})`)
+                  .join("\n");
+                resposta = `📉 Total de saídas registradas: ${moeda(saiTotal)} (${despesas.length} lançamentos).\n\nMaiores gastos:\n${top3}`;
+              }
+            } else {
+              // Diagnóstico financeiro completo padrão
+              const fluxo = entTotal - saiTotal;
+              const sobraAposContas = saldoAtual - totalPendentes;
+              let dica = "";
+
+              if (sobraAposContas < 0) {
+                dica = `⚠️ Atenção: suas contas pendentes (${moeda(totalPendentes)}) superam seu saldo atual (${moeda(saldoAtual)}) em ${moeda(Math.abs(sobraAposContas))}. Priorize quitar as contas com vencimento mais próximo.`;
+              } else if (limiteTotal > 0 && limiteDisp / limiteTotal < 0.3) {
+                dica = `💡 Dica: você já comprometeu mais de 70% do seu limite de cartão de crédito. Evite novas parcelas até o fechamento da fatura.`;
+              } else {
+                dica = `✅ Saúde financeira positiva! Após cobrir todas as contas pendentes (${moeda(totalPendentes)}), ainda sobram ${moeda(sobraAposContas)} livres.`;
+              }
+
+              resposta = `🤖 Diagnóstico Financeiro OR IA:\n\n• Saldo em contas: ${moeda(saldoAtual)}\n• Total de entradas: ${moeda(entTotal)}\n• Total de saídas: ${moeda(saiTotal)}\n• Balanço (Entradas - Saídas): ${moeda(fluxo)}\n• Contas pendentes: ${moeda(totalPendentes)}\n• Limite disponível em cartões: ${moeda(limiteDisp)}\n\n${dica}`;
+            }
+
+            setMensagensIA((prev) => [
+              ...prev,
+              { id: Date.now() + 1, autor: "ia", texto: resposta },
+            ]);
+          } finally {
+            setProcessandoIA(false);
+          }
         }
 
         async function criarConta(e) {
@@ -2700,7 +3017,7 @@
                         setMenuAberto(false);
                       }}
                     >
-                      {item}
+                      {item === "OR IA" ? "✦ OR IA" : item}
                     </button>
                   ))}
                 </nav>
@@ -2721,7 +3038,7 @@
                   </button>
                   <div>
                     <span className="eyebrow" translate="no">OR finance</span>
-                    <h1>{active}</h1>
+                    <h1>{active === "OR IA" ? "✦ OR IA" : active}</h1>
                   </div>
                   <div className="topbar-actions">
                     <button
@@ -2912,11 +3229,12 @@
                       {mostrarManual && (
                         <div className="settings-section">
                           <div className="manual-box">
-                            <div><strong>1. Contas e Dinheiro em espécie:</strong> Cadastre bancos, carteiras ou crie uma conta <em>Dinheiro em espécie</em> para controlar o dinheiro físico separado.</div>
-                            <div><strong>2. Entradas, Saídas e Transferências:</strong> Use <em>Entradas</em> e <em>Saídas</em> para ganhos e gastos, e <em>Transferências</em> para mover saldo de uma conta para outra sem lançar saída e entrada separadas.</div>
-                            <div><strong>3. Contas a pagar e Contas recorrentes:</strong> Cadastre contas fixas (internet, aluguel) ou parcelamentos/financiamentos projetando os próximos meses. Toque em <em>Pagar</em> e informe desconto se pagar antecipado.</div>
-                            <div><strong>4. Cartões e Faturas:</strong> Cadastre cartões com limite, fechamento e vencimento, lance compras à vista ou parceladas e pague faturas ou parcelas.</div>
-                            <div><strong>5. Metas e Relatórios:</strong> Acompanhe o progresso das suas metas e veja o balanço geral de entradas, saídas e saldos.</div>
+                            <div><strong>1. OR IA:</strong> Converse com a inteligência artificial integrada para diagnosticar suas finanças ou registrar entradas e saídas digitando naturalmente.</div>
+                            <div><strong>2. Contas e Dinheiro em espécie:</strong> Cadastre bancos, carteiras ou crie uma conta <em>Dinheiro em espécie</em> para controlar o dinheiro físico separado.</div>
+                            <div><strong>3. Entradas, Saídas e Transferências:</strong> Use <em>Entradas</em> e <em>Saídas</em> para ganhos e gastos, e <em>Transferências</em> para mover saldo de uma conta para outra sem lançar saída e entrada separadas.</div>
+                            <div><strong>4. Contas a pagar e Contas recorrentes:</strong> Cadastre contas fixas (internet, aluguel) ou parcelamentos/financiamentos projetando os próximos meses. Toque em <em>Pagar</em> e informe desconto se pagar antecipado.</div>
+                            <div><strong>5. Cartões e Faturas:</strong> Cadastre cartões com limite, fechamento e vencimento, lance compras à vista ou parceladas e pague faturas ou parcelas.</div>
+                            <div><strong>6. Metas e Relatórios:</strong> Acompanhe o progresso das suas metas e veja o balanço geral de entradas, saídas e saldos.</div>
                           </div>
                         </div>
                       )}
@@ -3005,6 +3323,13 @@
                           <button
                             type="button"
                             className="secondary-button"
+                            onClick={() => setActive("OR IA")}
+                          >
+                            ✦ OR IA
+                          </button>
+                          <button
+                            type="button"
+                            className="secondary-button"
                             onClick={() => setActive("Transferências")}
                           >
                             Transferir
@@ -3089,6 +3414,9 @@
                             </div>
                           </div>
                           <div className="quick-actions">
+                            <button type="button" onClick={() => setActive("OR IA")}>
+                              ✦ Conversar com a OR IA
+                            </button>
                             <button type="button" onClick={() => setModalMovimentacoes(true)}>
                               ⇄ Movimentações (Entrada / Saída)
                             </button>
@@ -3108,6 +3436,104 @@
                         </div>
                       </div>
                     </>
+                  )}
+
+                  {active === "OR IA" && (
+                    <div className="panel">
+                      <div className="panel-title">
+                        <div>
+                          <span>INTELIGÊNCIA FINANCEIRA INTEGRADA</span>
+                          <h2>Assistente OR IA</h2>
+                        </div>
+                        <button
+                          type="button"
+                          className="secondary-button"
+                          onClick={() =>
+                            setMensagensIA([
+                              {
+                                id: Date.now(),
+                                autor: "ia",
+                                texto: "Histórico limpo! Como posso ajudar nas suas finanças agora?",
+                              },
+                            ])
+                          }
+                        >
+                          Limpar conversa
+                        </button>
+                      </div>
+
+                      <div className="ia-chips">
+                        <button
+                          type="button"
+                          className="ia-chip"
+                          onClick={() => processarComandoIA("Fazer diagnóstico financeiro completo")}
+                        >
+                          📊 Diagnóstico completo
+                        </button>
+                        <button
+                          type="button"
+                          className="ia-chip"
+                          onClick={() => processarComandoIA("Qual meu saldo por conta?")}
+                        >
+                          💰 Ver saldos
+                        </button>
+                        <button
+                          type="button"
+                          className="ia-chip"
+                          onClick={() => processarComandoIA("Quais contas e parcelas tenho a pagar?")}
+                        >
+                          📅 Contas e parcelas
+                        </button>
+                        <button
+                          type="button"
+                          className="ia-chip"
+                          onClick={() => processarComandoIA("Resumo dos cartões e faturas")}
+                        >
+                          💳 Cartões e faturas
+                        </button>
+                        <button
+                          type="button"
+                          className="ia-chip"
+                          onClick={() => processarComandoIA("Como estão minhas metas?")}
+                        >
+                          🎯 Minhas metas
+                        </button>
+                      </div>
+
+                      <div className="ia-chat-box">
+                        {mensagensIA.map((m) => (
+                          <div
+                            key={m.id}
+                            className={`ia-msg ${m.autor === "user" ? "ia-msg-user" : "ia-msg-bot"}`}
+                          >
+                            {m.texto}
+                          </div>
+                        ))}
+                        <div ref={chatFimRef} />
+                      </div>
+
+                      <form
+                        className="ia-input-row"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          processarComandoIA(perguntaIA);
+                        }}
+                      >
+                        <input
+                          placeholder="Pergunte algo ou digite: Gastei 40 no almoço..."
+                          value={perguntaIA}
+                          onChange={(e) => setPerguntaIA(e.target.value)}
+                          disabled={processandoIA}
+                        />
+                        <button
+                          type="submit"
+                          className="primary-button"
+                          disabled={processandoIA || !perguntaIA.trim()}
+                        >
+                          {processandoIA ? "..." : "Enviar"}
+                        </button>
+                      </form>
+                    </div>
                   )}
 
                   {active === "Contas" && (
