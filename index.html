@@ -1130,7 +1130,7 @@
 
         if (isSecure && "serviceWorker" in navigator) {
           var swCode = [
-            "const CACHE_NAME = 'or-finance-pwa-v17';",
+            "const CACHE_NAME = 'or-finance-pwa-v18';",
             "self.addEventListener('install', (event) => {",
             "  self.skipWaiting();",
             "  event.waitUntil(caches.open(CACHE_NAME));",
@@ -1587,7 +1587,7 @@
               id: 1,
               autor: "ia",
               texto:
-                "Olá! Eu sou a OR IA.\n\nToque em \"🎙️ Modo Voz\" no canto inferior direito para conversar comigo em tempo real até você desligar, ou digite um comando:\n• \"Quanto falta pra pagar o financiamento?\"\n• \"Cadastrar salário de 1800 todo mês dia 5\"\n• \"Gastei 25 lanche\" / \"Transferir 100 do Nubank para dinheiro\"",
+                "Olá! Eu sou a OR IA.\n\nToque em \"🎙️ Modo Voz\" no canto inferior direito para conversar comigo em tempo real até você desligar, ou digite um comando:\n• \"Quanto falta pra pagar o financiamento?\"\n• \"Cadastrar salário de 1800 todo mês dia 5\"\n• \"Guardar 200 na meta moto\" / \"Transferir 100 do Nubank para dinheiro\"",
             },
           ]);
           const [perguntaIA, setPerguntaIA] = useState("");
@@ -3095,6 +3095,132 @@
               const limiteTotal = cartoes.reduce((acc, c) => acc + Number(c.credit_limit || 0), 0);
               const limiteDisp = cartoes.reduce((acc, c) => acc + Number(c.available_limit || 0), 0);
 
+              // 0A. EXCLUIR / EDITAR CONTA
+              const ehExcluirConta =
+                /\b(excluir|apagar|remover|deletar)\b/.test(lower) &&
+                /\bconta\b/.test(lower) &&
+                !/\b(pagar|recorrente|parcelamento|financiamento)\b/.test(lower);
+
+              if (ehExcluirConta) {
+                const contaAlvo = localizarConta(texto);
+                if (!contaAlvo) {
+                  responderIA("⚠️ Não identifiquei qual conta você quer excluir.", {
+                    falarResposta,
+                    falaCurta: "Qual conta você quer excluir?",
+                  });
+                  return;
+                }
+                const idConta = contaAlvo.id ?? contaAlvo.uuid;
+                const colId = contaAlvo.id !== undefined ? "id" : "uuid";
+                const { error } = await supabase
+                  .from("accounts")
+                  .delete()
+                  .eq(colId, idConta)
+                  .eq("user_id", userId);
+
+                if (error) {
+                  responderIA(`❌ Não foi possível excluir "${contaAlvo.name}" (ela pode ter lançamentos ligados).`, {
+                    falarResposta,
+                    falaCurta: `Não consegui excluir ${contaAlvo.name}.`,
+                  });
+                  return;
+                }
+
+                await carregarContas();
+                responderIA(`🗑️ Conta "${contaAlvo.name}" excluída com sucesso.`, {
+                  falarResposta,
+                  falaCurta: `Conta ${contaAlvo.name} excluída.`,
+                });
+                return;
+              }
+
+              const ehAlterarSaldoConta =
+                /\b(alterar|ajustar|definir|mudar|atualizar)\b/.test(lower) &&
+                /\b(saldo|conta)\b/.test(lower);
+
+              if (ehAlterarSaldoConta) {
+                const contaAlvo = localizarConta(texto);
+                const novoSaldoNum = extrairValorNumerico(texto);
+                if (contaAlvo && novoSaldoNum >= 0 && /(?:r\$|\b\d+(?:[.,]\d{1,2})?\b)/.test(lower)) {
+                  const idConta = contaAlvo.id ?? contaAlvo.uuid;
+                  const colId = contaAlvo.id !== undefined ? "id" : "uuid";
+                  const { error } = await supabase
+                    .from("accounts")
+                    .update({ balance: novoSaldoNum })
+                    .eq(colId, idConta)
+                    .eq("user_id", userId);
+
+                  if (!error) {
+                    await carregarContas();
+                    responderIA(`✅ Saldo de "${contaAlvo.name}" atualizado para ${moeda(novoSaldoNum)}.`, {
+                      falarResposta,
+                      falaCurta: `Saldo de ${contaAlvo.name} atualizado para ${valorPorExtensoCurto(novoSaldoNum)}.`,
+                    });
+                    return;
+                  }
+                }
+              }
+
+              // 0B. EXCLUIR / CONSULTAR CONTA RECORRENTE OU PARCELAMENTO
+              const ehExcluirRecorrente =
+                /\b(excluir|apagar|remover|cancelar)\b/.test(lower) &&
+                /\b(recorrente|parcelamento|financiamento|parcela|conta)\b/.test(lower);
+
+              if (ehExcluirRecorrente) {
+                const recorrentesPendentes = contasPagar.filter((b) => b.recurring);
+                const palavrasIgnorar = new Set([
+                  "excluir",
+                  "apagar",
+                  "remover",
+                  "cancelar",
+                  "conta",
+                  "recorrente",
+                  "parcelamento",
+                  "financiamento",
+                  "parcela",
+                  "as",
+                  "os",
+                  "do",
+                  "da",
+                  "de",
+                  "a",
+                  "o",
+                  "todos",
+                  "todas",
+                ]);
+                const termos = lower
+                  .split(/\s+/)
+                  .filter((w) => w.length > 2 && !palavrasIgnorar.has(w));
+
+                const alvo = recorrentesPendentes.find((b) => {
+                  const baseNorm = normalizarTexto(extrairNomeBaseRecorrente(b.description));
+                  return termos.some((t) => baseNorm.includes(t));
+                });
+
+                if (alvo) {
+                  const nomeBase = extrairNomeBaseRecorrente(alvo.description);
+                  const doGrupo = contasPagar.filter(
+                    (b) =>
+                      b.recurring &&
+                      normalizarTexto(extrairNomeBaseRecorrente(b.description)) ===
+                        normalizarTexto(nomeBase)
+                  );
+                  const ids = doGrupo.map((x) => x.id).filter(Boolean);
+                  if (ids.length) {
+                    await supabase.from("bills").delete().in("id", ids).eq("user_id", userId);
+                    await carregarContasPagar();
+                    responderIA(
+                      `🗑️ Removidos ${ids.length} lançamento(s) de "${nomeBase}".`,
+                      {
+                        falarResposta,
+                        falaCurta: `Removi ${nomeBase}.`,
+                      }
+                    );
+                    return;
+                  }
+                }
+              }
+
               // 1. CADASTRAR SALÁRIO RECORRENTE
               const ehSalarioRecorrente =
                 /\bsalario\b/.test(lower) &&
@@ -3163,6 +3289,29 @@
                     falaCurta: `Salário de ${valorPorExtensoCurto(valorSal)} cadastrado.`,
                   }
                 );
+                return;
+              }
+
+              // 1B. CONSULTAR SALÁRIOS RECORRENTES
+              if (/\bsalario/.test(lower) && /\b(quais|meus|ver|listar|proximo|proxima|quando)\b/.test(lower)) {
+                if (!salariosRecorrentes.length) {
+                  responderIA("💼 Você não tem salários recorrentes cadastrados no momento.", {
+                    falarResposta,
+                    falaCurta: "Você não tem salários recorrentes cadastrados.",
+                  });
+                  return;
+                }
+                const linhasSal = salariosRecorrentes
+                  .map(
+                    (s) =>
+                      `• ${s.titulo}: ${moeda(s.valor)} (${labelFrequenciaSalario(s.frequencia)}) • ${s.account_name} • Próx.: ${formatarData(s.proximaData)}`
+                  )
+                  .join("\n");
+                const primeiro = salariosRecorrentes[0];
+                responderIA(`💼 Salários recorrentes:\n\n${linhasSal}`, {
+                  falarResposta,
+                  falaCurta: `Você tem ${salariosRecorrentes.length} salário recorrente. Próximo de ${valorPorExtensoCurto(primeiro.valor)} em ${formatarData(primeiro.proximaData)}.`,
+                });
                 return;
               }
 
@@ -3656,8 +3805,8 @@
                 return;
               }
 
-              // 7. META
-              if (/\bmeta\b/.test(lower) && /\b(criar|nova|adicionar|guardar|depositar|colocar)\b/.test(lower)) {
+              // 7. META (CRIAR, GUARDAR OU CONSULTAR)
+              if (/\bmeta/.test(lower) && /\b(criar|nova|adicionar|guardar|depositar|colocar|somar)\b/.test(lower)) {
                 const valorNum = extrairValorNumerico(texto);
 
                 if (/\b(guardar|depositar|colocar|somar)\b/.test(lower) && metas.length > 0 && valorNum > 0) {
@@ -3669,7 +3818,7 @@
                     `🎯 Guardado ${moeda(valorNum)} em "${metaAlvo.titulo}" (${moeda(novoAtual)} / ${moeda(metaAlvo.alvo)}).`,
                     {
                       falarResposta,
-                      falaCurta: `Guardado ${valorPorExtensoCurto(valorNum)} na meta.`,
+                      falaCurta: `Guardado ${valorPorExtensoCurto(valorNum)} na meta ${metaAlvo.titulo}.`,
                     }
                   );
                   return;
@@ -3690,6 +3839,28 @@
                   });
                   return;
                 }
+              }
+
+              if (/\bmeta/.test(lower) && /\b(quais|minhas|ver|como\s+esta|quanto\s+falta|progresso)\b/.test(lower)) {
+                if (!metas.length) {
+                  responderIA("🎯 Você ainda não tem metas cadastradas.", {
+                    falarResposta,
+                    falaCurta: "Você não tem metas cadastradas.",
+                  });
+                  return;
+                }
+                const linhasMetas = metas
+                  .map((m) => {
+                    const pct = m.alvo > 0 ? ((Number(m.atual || 0) / Number(m.alvo)) * 100).toFixed(1) : "0.0";
+                    return `• ${m.titulo}: ${moeda(m.atual)} de ${moeda(m.alvo)} (${pct}%)`;
+                  })
+                  .join("\n");
+                const m1 = metas[0];
+                responderIA(`🎯 Suas metas:\n\n${linhasMetas}`, {
+                  falarResposta,
+                  falaCurta: `Na meta ${m1.titulo}, você tem ${valorPorExtensoCurto(m1.atual)} de ${valorPorExtensoCurto(m1.alvo)}.`,
+                });
+                return;
               }
 
               // 8. TRANSFERÊNCIA ENTRE CONTAS
@@ -4079,11 +4250,17 @@
                 }
               }
 
-              // 12. CONSULTAS E DIAGNÓSTICO
+              // 12. CONSULTAS E DIAGNÓSTICO (INCLUINDO CONTA ESPECÍFICA)
               let resposta = "";
               let falaCurta = "";
 
-              if (lower.includes("saldo") || lower.includes("quanto eu tenho") || lower.includes("contas")) {
+              const contaEspecifica = localizarConta(texto);
+
+              if (contaEspecifica && !/\b(transferir|passar|mover|mandar|pagar|gastei|recebi)\b/.test(lower)) {
+                const saldoEspecifico = Number(contaEspecifica.balance || 0);
+                resposta = `💰 Conta ${contaEspecifica.name}\n• Saldo atual: ${moeda(saldoEspecifico)}\n• Saldo consolidado total: ${moeda(saldoAtual)}`;
+                falaCurta = `Na conta ${contaEspecifica.name} você tem ${valorPorExtensoCurto(saldoEspecifico)}.`;
+              } else if (lower.includes("saldo") || lower.includes("quanto eu tenho") || lower.includes("contas")) {
                 const listaContas = contas.length
                   ? contas.map((c) => `• ${c.name}: ${moeda(c.balance)}`).join("\n")
                   : "• Nenhuma conta cadastrada.";
@@ -5761,9 +5938,9 @@
                           <button
                             type="button"
                             className="ia-chip"
-                            onClick={() => processarComandoIA("Fazer diagnóstico financeiro completo")}
+                            onClick={() => processarComandoIA("Quais são minhas metas?")}
                           >
-                            Diagnóstico
+                            Ver metas
                           </button>
                           <button
                             type="button"
@@ -7142,34 +7319,31 @@
                               const pct =
                                 m.alvo > 0 ? Math.min(100, (m.atual / m.alvo) * 100) : 0;
                               return (
-                                <div key={m.id} className="list-item" style={{ display: "block" }}>
-                                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                <div key={m.id} className="list-item">
+                                  <div style={{ flex: 1, minWidth: 220 }}>
                                     <strong>{m.titulo}</strong>
-                                    <span>{pct.toFixed(1)}%</span>
-                                  </div>
-                                  <div className="progress-bar">
-                                    <div className="progress-fill" style={{ width: `${pct}%` }} />
-                                  </div>
-                                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                                     <small>
-                                      {moeda(m.atual)} de {moeda(m.alvo)}
+                                      {exibirValor(m.atual)} de {exibirValor(m.alvo)} ({pct.toFixed(1)}%)
                                     </small>
-                                    <div style={{ display: "flex", gap: 6 }}>
-                                      <button
-                                        type="button"
-                                        className="secondary-button"
-                                        onClick={() => atualizarMeta(m.id, 100)}
-                                      >
-                                        + R$ 100
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="secondary-button"
-                                        onClick={() => removerMeta(m.id)}
-                                      >
-                                        Excluir
-                                      </button>
+                                    <div className="progress-bar">
+                                      <div className="progress-fill" style={{ width: `${pct}%` }} />
                                     </div>
+                                  </div>
+                                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                                    <button
+                                      type="button"
+                                      className="secondary-button"
+                                      onClick={() => atualizarMeta(m.id, 100)}
+                                    >
+                                      + R$ 100
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="secondary-button"
+                                      onClick={() => removerMeta(m.id)}
+                                    >
+                                      Excluir
+                                    </button>
                                   </div>
                                 </div>
                               );
@@ -7183,100 +7357,75 @@
                       <div className="panel">
                         <div className="panel-title">
                           <div>
-                            <span>BALANÇO GERAL</span>
-                            <h2>Resumo financeiro</h2>
+                            <span>VISÃO GERAL</span>
+                            <h2>Relatório financeiro</h2>
                           </div>
                         </div>
                         <div className="stats">
                           <div className="stat-card">
-                            <span>TOTAL DE ENTRADAS</span>
-                            <strong style={{ color: "#4ade80" }}>
-                              {exibirValor(totalEntradas)}
-                            </strong>
-                          </div>
-                          <div className="stat-card">
-                            <span>TOTAL DE SAÍDAS</span>
-                            <strong style={{ color: "#f87171" }}>
-                              {exibirValor(totalSaidas)}
-                            </strong>
-                          </div>
-                          <div className="stat-card">
-                            <span>SALDO LÍQUIDO</span>
-                            <strong>{exibirValor(totalEntradas - totalSaidas)}</strong>
-                          </div>
-                        </div>
-                        <div className="list" style={{ marginTop: 14 }}>
-                          <div className="list-item">
-                            <div>
-                              <strong>Total em contas</strong>
-                              <small>{contas.length} conta(s)</small>
-                            </div>
+                            <span>SALDO TOTAL</span>
                             <strong>{exibirValor(saldoTotal)}</strong>
+                            <small>{contas.length} conta(s)</small>
                           </div>
-                          <div className="list-item">
-                            <div>
-                              <strong>Pendentes em {formatarMesAno(mesAtual)}</strong>
-                              <small>{pendentesMesAtual.length} vencimento(s)</small>
-                            </div>
-                            <strong>{exibirValor(totalPendentesMes)}</strong>
+                          <div className="stat-card">
+                            <span>ENTRADAS ACUMULADAS</span>
+                            <strong>{exibirValor(totalEntradas)}</strong>
+                            <small>{entradas.length} entrada(s)</small>
                           </div>
-                          <div className="list-item">
-                            <div>
-                              <strong>Limite total de crédito</strong>
-                              <small>{cartoes.length} cartão(ões)</small>
-                            </div>
-                            <strong>
-                              {exibirValor(
-                                cartoes.reduce((acc, c) => acc + Number(c.credit_limit || 0), 0)
-                              )}
-                            </strong>
+                          <div className="stat-card">
+                            <span>SAÍDAS ACUMULADAS</span>
+                            <strong>{exibirValor(totalSaidas)}</strong>
+                            <small>{despesas.length} saída(s)</small>
                           </div>
                         </div>
                       </div>
                     )}
                   </section>
-
-                  {!modalAberto && active !== "OR IA" && (
-                    <button
-                      type="button"
-                      className="fab-ia"
-                      onClick={() => setActive("OR IA")}
-                      title="Abrir OR IA"
-                    >
-                      <span>✦</span>
-                      <span>OR IA</span>
-                    </button>
-                  )}
-
-                  {!modalAberto && (
-                    <button
-                      type="button"
-                      className={`fab-voz-canto ${modoJarvisAtivo ? "active" : ""}`}
-                      onClick={alternarModoJarvis}
-                      title={modoJarvisAtivo ? "Encerrar Modo Voz" : "Ativar Modo Voz"}
-                    >
-                      {modoJarvisAtivo ? (
-                        <>
-                          <span className="pulse-dot" />
-                          <span>Encerrar Voz</span>
-                        </>
-                      ) : (
-                        <>
-                          <span>🎙️</span>
-                          <span>Modo Voz</span>
-                        </>
-                      )}
-                    </button>
-                  )}
                 </main>
               </div>
+
+              {!modalAberto && (
+                <button
+                  type="button"
+                  className="fab-ia"
+                  onClick={() => setActive("OR IA")}
+                  title="Abrir OR IA"
+                >
+                  ✦ OR IA
+                </button>
+              )}
+
+              {!modalAberto && (
+                <button
+                  type="button"
+                  className={`fab-voz-canto ${modoJarvisAtivo ? "active" : ""}`}
+                  onClick={alternarModoJarvis}
+                  title={
+                    modoJarvisAtivo
+                      ? "Desligar modo voz contínuo"
+                      : "Ativar modo voz contínuo"
+                  }
+                >
+                  {modoJarvisAtivo ? (
+                    <>
+                      <span className="pulse-dot" />
+                      <span>Parar Voz</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>🎙️</span>
+                      <span>Modo Voz</span>
+                    </>
+                  )}
+                </button>
+              )}
             </div>
           );
         }
 
         function App() {
           const [session, setSession] = useState(null);
-          const [carregandoSessao, setCarregandoSessao] = useState(true);
+          const [loading, setLoading] = useState(true);
 
           useEffect(() => {
             let ativo = true;
@@ -7284,26 +7433,29 @@
             supabase.auth
               .getSession()
               .then(({ data }) => {
-                if (!ativo) return;
-                setSession(data?.session || null);
-                setCarregandoSessao(false);
+                if (ativo) {
+                  setSession(data?.session || null);
+                  setLoading(false);
+                }
               })
               .catch(() => {
-                if (!ativo) return;
-                setCarregandoSessao(false);
+                if (ativo) {
+                  setLoading(false);
+                }
               });
 
             const {
               data: { subscription },
             } = supabase.auth.onAuthStateChange((_event, novaSessao) => {
-              if (!ativo) return;
-              setSession(novaSessao || null);
-              setCarregandoSessao(false);
+              if (ativo) {
+                setSession(novaSessao || null);
+                setLoading(false);
+              }
             });
 
             return () => {
               ativo = false;
-              subscription?.unsubscribe();
+              subscription.unsubscribe();
             };
           }, []);
 
@@ -7312,41 +7464,78 @@
             setSession(null);
           }
 
-          if (carregandoSessao) {
+          if (loading) {
             return (
               <div className="login-wrapper">
-                <div style={{ color: "#777" }} translate="no">Carregando OR finance...</div>
+                <div style={{ color: "#777", fontSize: 13 }} translate="no">
+                  Carregando OR finance...
+                </div>
               </div>
             );
           }
 
           if (!session) {
-            return <Login onLogin={setSession} />;
+            return <Login onLogin={(novaSessao) => setSession(novaSessao)} />;
           }
 
           return (
-            <Painel email={session.user?.email} sair={sair} userId={session.user?.id} />
+            <Painel
+              email={session.user?.email}
+              userId={session.user?.id}
+              sair={sair}
+            />
           );
         }
 
-        ReactDOM.createRoot(document.getElementById("root")).render(
+        const rootEl = document.getElementById("root");
+        const root = ReactDOM.createRoot(rootEl);
+        root.render(
           <ErrorBoundary>
             <App />
           </ErrorBoundary>
         );
       }
 
-      (window.__orDepsReady || Promise.resolve())
-        .then(function () {
-          iniciarAplicacao();
-        })
-        .catch(function (err) {
-          var el = document.getElementById("boot-status");
-          if (el) {
-            el.style.color = "#fca5a5";
-            el.textContent = "Falha ao carregar bibliotecas: " + (err && err.message ? err.message : String(err));
+      (function aguardarTudoPronto() {
+        var tentativas = 0;
+        function verificar() {
+          tentativas++;
+          if (
+            window.React &&
+            window.ReactDOM &&
+            window.Babel &&
+            window.supabase &&
+            window.supabase.createClient
+          ) {
+            try {
+              iniciarAplicacao();
+              return;
+            } catch (err) {
+              var el = document.getElementById("boot-status");
+              if (el) {
+                el.style.color = "#fca5a5";
+                el.textContent = "Erro ao iniciar: " + (err && err.message ? err.message : String(err));
+              }
+              return;
+            }
           }
-        });
+          if (tentativas < 120) {
+            setTimeout(verificar, 100);
+          } else {
+            var elTimeout = document.getElementById("boot-status");
+            if (elTimeout) {
+              elTimeout.style.color = "#fca5a5";
+              elTimeout.textContent = "Tempo esgotado ao carregar bibliotecas. Recarregue a página.";
+            }
+          }
+        }
+
+        if (window.__orDepsReady && typeof window.__orDepsReady.then === "function") {
+          window.__orDepsReady.then(verificar).catch(verificar);
+        } else {
+          verificar();
+        }
+      })();
     </script>
   </body>
 </html>
