@@ -395,6 +395,65 @@
         color: #fff;
       }
 
+      .jarvis-btn {
+        padding: 10px 15px;
+        border: 1px solid #2c2c35;
+        border-radius: 999px;
+        background: #121217;
+        color: #f4f4f6;
+        font-weight: 650;
+        font-size: 13px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .jarvis-btn:hover {
+        border-color: #5c5c6b;
+        background: #18181f;
+      }
+
+      .jarvis-btn.active {
+        border-color: rgba(74, 222, 128, 0.45);
+        background: rgba(74, 222, 128, 0.12);
+        color: #86efac;
+        box-shadow: 0 0 20px rgba(74, 222, 128, 0.12);
+      }
+
+      .jarvis-status-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 11px 15px;
+        margin-bottom: 12px;
+        border: 1px solid rgba(74, 222, 128, 0.28);
+        border-radius: 12px;
+        background: rgba(74, 222, 128, 0.06);
+        font-size: 12.5px;
+        color: #d1fae5;
+      }
+
+      .pulse-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #4ade80;
+        display: inline-block;
+        animation: pulseAnim 1.4s infinite ease-in-out;
+      }
+
+      @keyframes pulseAnim {
+        0%, 100% {
+          transform: scale(0.95);
+          opacity: 0.6;
+        }
+        50% {
+          transform: scale(1.25);
+          opacity: 1;
+        }
+      }
+
       .modal-backdrop {
         position: fixed;
         inset: 0;
@@ -740,7 +799,7 @@
         display: flex;
         flex-direction: column;
         gap: 10px;
-        max-height: 430px;
+        max-height: 410px;
         overflow-y: auto;
         padding: 16px;
         border: 1px solid #17171c;
@@ -1041,7 +1100,7 @@
 
         if (isSecure && "serviceWorker" in navigator) {
           var swCode = [
-            "const CACHE_NAME = 'or-finance-pwa-v13';",
+            "const CACHE_NAME = 'or-finance-pwa-v14';",
             "self.addEventListener('install', (event) => {",
             "  self.skipWaiting();",
             "  event.waitUntil(caches.open(CACHE_NAME));",
@@ -1243,6 +1302,20 @@
           return limpo.charAt(0).toUpperCase() + limpo.slice(1);
         }
 
+        function limparTextoParaFala(texto) {
+          return String(texto || "")
+            .replace(/R\$\s*(\d+),(\d{2})/g, (_, reais, centavos) => {
+              const r = Number(reais);
+              const c = Number(centavos);
+              if (c === 0) return `${r} reais`;
+              return `${r} reais e ${c} centavos`;
+            })
+            .replace(/[*•✦🤖📊💳📅🎯💼✅⚠️❌↩️⇄💰🏍️]/g, " ")
+            .replace(/\n+/g, ". ")
+            .replace(/\s+/g, " ")
+            .trim();
+        }
+
         function extrairDataDeTexto(texto) {
           const hoje = new Date();
           const str = String(texto || "");
@@ -1436,14 +1509,20 @@
               id: 1,
               autor: "ia",
               texto:
-                "Olá! Eu sou a OR IA.\n\nPeça por texto ou voz (🎤):\n• \"Quanto falta pra pagar o financiamento?\"\n• \"Cadastrar salário de 1800 todo mês dia 5\"\n• \"Salário de 600 toda semana\" ou \"Salário de 1200 de 15 em 15 dias\"\n• \"Abrir conta Nubank com saldo 500\" / \"Transferir 100 do Nubank para dinheiro\"\n• \"Pagar financiamento da moto\" / \"Gastei 25 lanche\"",
+                "Olá! Eu sou a OR IA.\n\nToque em \"🎙️ Modo Voz\" acima para conversar comigo em tempo real até você desligar, ou digite um comando:\n• \"Quanto falta pra pagar o financiamento?\"\n• \"Cadastrar salário de 1800 todo mês dia 5\"\n• \"Gastei 25 lanche\" / \"Transferir 100 do Nubank para dinheiro\"",
             },
           ]);
           const [perguntaIA, setPerguntaIA] = useState("");
           const [processandoIA, setProcessandoIA] = useState(false);
           const [ouvindoVoz, setOuvindoVoz] = useState(false);
+          const [modoJarvisAtivo, setModoJarvisAtivo] = useState(false);
+          const [statusJarvis, setStatusJarvis] = useState("");
           const [desfazendoId, setDesfazendoId] = useState(null);
+
           const recognitionRef = useRef(null);
+          const modoJarvisRef = useRef(false);
+          const wakeLockRef = useRef(null);
+          const processarComandoRef = useRef(null);
           const chatFimRef = useRef(null);
 
           const [nomeConta, setNomeConta] = useState("");
@@ -1541,6 +1620,25 @@
               chatFimRef.current.scrollIntoView({ behavior: "smooth" });
             }
           }, [mensagensIA, active]);
+
+          useEffect(() => {
+            return () => {
+              modoJarvisRef.current = false;
+              if (recognitionRef.current) {
+                try {
+                  recognitionRef.current.abort();
+                } catch {}
+              }
+              if ("speechSynthesis" in window) {
+                window.speechSynthesis.cancel();
+              }
+              if (wakeLockRef.current) {
+                try {
+                  wakeLockRef.current.release();
+                } catch {}
+              }
+            };
+          }, []);
 
           useEffect(() => {
             function handleBeforeInstallPrompt(e) {
@@ -2047,6 +2145,243 @@
             return desc;
           }
 
+          // =========================================================================
+          // MOTOR DE VOZ CONTÍNUA (ESTILO JARVIS) + COMANDO ÚNICO
+          // =========================================================================
+          async function ativarWakeLock() {
+            try {
+              if ("wakeLock" in navigator && !wakeLockRef.current) {
+                wakeLockRef.current = await navigator.wakeLock.request("screen");
+                wakeLockRef.current.addEventListener("release", () => {
+                  wakeLockRef.current = null;
+                });
+              }
+            } catch {}
+          }
+
+          function liberarWakeLock() {
+            if (wakeLockRef.current) {
+              try {
+                wakeLockRef.current.release();
+              } catch {}
+              wakeLockRef.current = null;
+            }
+          }
+
+          function encerrarModoJarvis(falarDespedida = false) {
+            modoJarvisRef.current = false;
+            setModoJarvisAtivo(false);
+            setOuvindoVoz(false);
+            setStatusJarvis("");
+            liberarWakeLock();
+
+            if (recognitionRef.current) {
+              try {
+                recognitionRef.current.abort();
+              } catch {}
+            }
+
+            if ("speechSynthesis" in window) {
+              window.speechSynthesis.cancel();
+              if (falarDespedida) {
+                const bye = new SpeechSynthesisUtterance("Modo voz encerrado.");
+                bye.lang = "pt-BR";
+                bye.rate = 1.08;
+                window.speechSynthesis.speak(bye);
+              }
+            }
+          }
+
+          function iniciarEscutaMicrofone(continuo = false) {
+            const SpeechRecognition =
+              window.SpeechRecognition || window.webkitSpeechRecognition;
+
+            if (!SpeechRecognition) {
+              alert("Seu navegador não suporta reconhecimento de voz. Use o Chrome no Android.");
+              encerrarModoJarvis(false);
+              return;
+            }
+
+            if ("speechSynthesis" in window) {
+              window.speechSynthesis.cancel();
+            }
+
+            if (recognitionRef.current) {
+              try {
+                recognitionRef.current.abort();
+              } catch {}
+            }
+
+            const recognition = new SpeechRecognition();
+            recognition.lang = "pt-BR";
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+            recognitionRef.current = recognition;
+
+            let recebeuFala = false;
+
+            recognition.onstart = () => {
+              setOuvindoVoz(true);
+              if (continuo || modoJarvisRef.current) {
+                setStatusJarvis("Ouvindo você...");
+              }
+            };
+
+            recognition.onresult = (event) => {
+              recebeuFala = true;
+              const transcricao = event?.results?.[0]?.[0]?.transcript || "";
+              setOuvindoVoz(false);
+
+              if (transcricao.trim()) {
+                const normFala = normalizarTexto(transcricao);
+                if (
+                  /\b(desligar\s+voz|parar\s+voz|encerrar\s+voz|parar\s+conversa|encerrar\s+conversa|tchau\s+ia|desativar\s+voz)\b/.test(
+                    normFala
+                  )
+                ) {
+                  responderIA("Modo voz encerrado.");
+                  encerrarModoJarvis(true);
+                  return;
+                }
+
+                if (processarComandoRef.current) {
+                  processarComandoRef.current(transcricao.trim(), {
+                    falarResposta: continuo || modoJarvisRef.current,
+                  });
+                }
+              }
+            };
+
+            recognition.onerror = (event) => {
+              setOuvindoVoz(false);
+              if (event?.error === "not-allowed" || event?.error === "service-not-allowed") {
+                alert("Permissão de microfone negada. Libere o microfone nas configurações do navegador.");
+                encerrarModoJarvis(false);
+                return;
+              }
+              if (modoJarvisRef.current && event?.error !== "aborted") {
+                setTimeout(() => {
+                  if (modoJarvisRef.current) {
+                    iniciarEscutaMicrofone(true);
+                  }
+                }, 400);
+              }
+            };
+
+            recognition.onend = () => {
+              setOuvindoVoz(false);
+              // Se no modo contínuo houve silêncio sem captura, reabre a escuta suavemente
+              if (modoJarvisRef.current && !recebeuFala) {
+                setTimeout(() => {
+                  if (modoJarvisRef.current) {
+                    iniciarEscutaMicrofone(true);
+                  }
+                }, 350);
+              }
+            };
+
+            try {
+              recognition.start();
+            } catch {}
+          }
+
+          function alternarModoJarvis() {
+            if (modoJarvisRef.current) {
+              encerrarModoJarvis(true);
+              return;
+            }
+
+            const SpeechRecognition =
+              window.SpeechRecognition || window.webkitSpeechRecognition;
+
+            if (!SpeechRecognition) {
+              alert("Seu navegador não suporta conversa por voz. Tente usar o Chrome.");
+              return;
+            }
+
+            modoJarvisRef.current = true;
+            setModoJarvisAtivo(true);
+            setStatusJarvis("Iniciando...");
+            ativarWakeLock();
+
+            falarTextoEReabrirEscuta("Estou ouvindo. Pode falar.", true);
+          }
+
+          function falarTextoEReabrirEscuta(texto, continuarOuvindo) {
+            if (!("speechSynthesis" in window)) {
+              if (continuarOuvindo && modoJarvisRef.current) {
+                iniciarEscutaMicrofone(true);
+              }
+              return;
+            }
+
+            window.speechSynthesis.cancel();
+            const textoFalado = limparTextoParaFala(texto);
+            if (!textoFalado) {
+              if (continuarOuvindo && modoJarvisRef.current) {
+                iniciarEscutaMicrofone(true);
+              }
+              return;
+            }
+
+            const utterance = new SpeechSynthesisUtterance(textoFalado);
+            utterance.lang = "pt-BR";
+            utterance.rate = 1.07;
+            utterance.pitch = 1.0;
+
+            const vozes = window.speechSynthesis.getVoices();
+            const vozPt =
+              vozes.find((v) => v.lang.includes("pt-BR") && v.name.includes("Google")) ||
+              vozes.find((v) => v.lang.includes("pt-BR")) ||
+              vozes.find((v) => v.lang.startsWith("pt"));
+            if (vozPt) {
+              utterance.voice = vozPt;
+            }
+
+            utterance.onstart = () => {
+              if (modoJarvisRef.current) {
+                setStatusJarvis("OR IA falando...");
+              }
+            };
+
+            utterance.onend = () => {
+              if (continuarOuvindo && modoJarvisRef.current) {
+                setTimeout(() => {
+                  if (modoJarvisRef.current) {
+                    iniciarEscutaMicrofone(true);
+                  }
+                }, 250);
+              }
+            };
+
+            utterance.onerror = () => {
+              if (continuarOuvindo && modoJarvisRef.current) {
+                setTimeout(() => {
+                  if (modoJarvisRef.current) {
+                    iniciarEscutaMicrofone(true);
+                  }
+                }, 300);
+              }
+            };
+
+            window.speechSynthesis.speak(utterance);
+          }
+
+          function alternarVozUnica() {
+            if (modoJarvisRef.current) {
+              encerrarModoJarvis(false);
+              return;
+            }
+            if (ouvindoVoz && recognitionRef.current) {
+              try {
+                recognitionRef.current.stop();
+              } catch {}
+              setOuvindoVoz(false);
+              return;
+            }
+            iniciarEscutaMicrofone(false);
+          }
+
           async function executarTransferenciaDados(origem, destino, valor, descricaoTexto) {
             const idOrigem = origem.id ?? origem.uuid;
             const idDestino = destino.id ?? destino.uuid;
@@ -2468,62 +2803,25 @@
             }
           }
 
-          function alternarVozIA() {
-            const SpeechRecognition =
-              window.SpeechRecognition || window.webkitSpeechRecognition;
-
-            if (!SpeechRecognition) {
-              alert("Seu navegador não suporta reconhecimento de voz. Tente usar o Chrome no Android.");
-              return;
-            }
-
-            if (ouvindoVoz && recognitionRef.current) {
-              recognitionRef.current.stop();
-              setOuvindoVoz(false);
-              return;
-            }
-
-            const recognition = new SpeechRecognition();
-            recognition.lang = "pt-BR";
-            recognition.interimResults = false;
-            recognition.maxAlternatives = 1;
-            recognitionRef.current = recognition;
-
-            recognition.onstart = () => {
-              setOuvindoVoz(true);
-            };
-
-            recognition.onresult = (event) => {
-              const transcricao = event?.results?.[0]?.[0]?.transcript || "";
-              if (transcricao.trim()) {
-                processarComandoIA(transcricao.trim());
-              }
-            };
-
-            recognition.onerror = (event) => {
-              setOuvindoVoz(false);
-              if (event?.error !== "aborted") {
-                alert("Não foi possível capturar a voz. Verifique a permissão do microfone.");
-              }
-            };
-
-            recognition.onend = () => {
-              setOuvindoVoz(false);
-            };
-
-            recognition.start();
-          }
-
-          function responderIA(texto) {
+          function responderIA(texto, opcoes = {}) {
             setMensagensIA((prev) => [
               ...prev,
               { id: Date.now() + Math.random(), autor: "ia", texto },
             ]);
+
+            if (opcoes.falarResposta || modoJarvisRef.current) {
+              falarTextoEReabrirEscuta(texto, modoJarvisRef.current);
+            }
           }
 
-          async function processarComandoIA(textoOriginal) {
+          async function processarComandoIA(textoOriginal, opcoes = {}) {
             const texto = String(textoOriginal || "").trim();
             if (!texto) return;
+
+            const falarResposta = Boolean(opcoes.falarResposta || modoJarvisRef.current);
+            if (falarResposta) {
+              setStatusJarvis("Processando...");
+            }
 
             const msgUsuario = { id: Date.now(), autor: "user", texto };
             setMensagensIA((prev) => [...prev, msgUsuario]);
@@ -2556,14 +2854,17 @@
 
               if (ehSalarioRecorrente) {
                 if (!contas.length) {
-                  responderIA("⚠️ Cadastre uma conta primeiro antes de programar um salário.");
+                  responderIA("⚠️ Cadastre uma conta primeiro antes de programar um salário.", {
+                    falarResposta,
+                  });
                   return;
                 }
 
                 const valorSal = extrairValorNumerico(texto);
                 if (!(valorSal > 0)) {
                   responderIA(
-                    "⚠️ Informe o valor do salário.\nExemplos:\n• \"Cadastrar salário de 1800 todo mês dia 5\"\n• \"Salário de 600 toda semana\"\n• \"Salário de 1200 de 15 em 15 dias\""
+                    "⚠️ Informe o valor do salário.\nExemplos:\n• \"Cadastrar salário de 1800 todo mês dia 5\"\n• \"Salário de 600 toda semana\"\n• \"Salário de 1200 de 15 em 15 dias\"",
+                    { falarResposta }
                   );
                   return;
                 }
@@ -2590,7 +2891,7 @@
                 });
 
                 if (!resSal.ok) {
-                  responderIA(`❌ ${resSal.erro}`);
+                  responderIA(`❌ ${resSal.erro}`, { falarResposta });
                   return;
                 }
 
@@ -2599,7 +2900,8 @@
                     resSal.creditadosAgora > 0
                       ? `\n• Creditado agora: ${resSal.creditadosAgora}x (saldo: ${moeda(resSal.saldoAtualizado)})`
                       : ""
-                  }`
+                  }`,
+                  { falarResposta }
                 );
                 return;
               }
@@ -2672,7 +2974,9 @@
                 if (lower.includes("fatura") || lower.includes("cartao")) {
                   const faturasAbertas = faturas.filter((f) => f.status !== "paid");
                   if (!faturasAbertas.length) {
-                    responderIA("✅ Você não possui faturas de cartão em aberto.");
+                    responderIA("✅ Você não possui faturas de cartão em aberto.", {
+                      falarResposta,
+                    });
                     return;
                   }
                   const faturaAlvo = faturasAbertas[0];
@@ -2688,7 +2992,8 @@
                       : `✅ Você cobre a fatura e ainda sobram ${moeda(sobra)}.`;
 
                   responderIA(
-                    `💳 Fatura (${nomeCartaoPorId(faturaAlvo.card_id)}): ${moeda(valorFatura)} (Venc. ${formatarData(faturaAlvo.due_date)})\n• Seu saldo total: ${moeda(saldoAtual)}\n\n${statusTexto}`
+                    `💳 Fatura (${nomeCartaoPorId(faturaAlvo.card_id)}): ${moeda(valorFatura)} (Venc. ${formatarData(faturaAlvo.due_date)})\n• Seu saldo total: ${moeda(saldoAtual)}\n\n${statusTexto}`,
+                    { falarResposta }
                   );
                   return;
                 }
@@ -2731,13 +3036,15 @@
                       : "";
 
                   responderIA(
-                    `📊 ${proxima.description}\n• Valor da parcela: ${moeda(valorProxima)} (Venc. ${formatarData(proxima.due_date)})\n• Seu saldo atual: ${moeda(saldoAtual)}${detalheConta}\n\n${comparacaoSaldo}${detalheGrupo}`
+                    `📊 ${proxima.description}\n• Valor da parcela: ${moeda(valorProxima)} (Venc. ${formatarData(proxima.due_date)})\n• Seu saldo atual: ${moeda(saldoAtual)}${detalheConta}\n\n${comparacaoSaldo}${detalheGrupo}`,
+                    { falarResposta }
                   );
                   return;
                 }
 
                 responderIA(
-                  `✅ Nenhuma conta ou parcela pendente encontrada com esse nome.\nSeu saldo total atual é ${moeda(saldoAtual)}.`
+                  `✅ Nenhuma conta ou parcela pendente encontrada com esse nome.\nSeu saldo total atual é ${moeda(saldoAtual)}.`,
+                  { falarResposta }
                 );
                 return;
               }
@@ -2748,7 +3055,7 @@
               if (/\b(desfazer|estornar|apagar\s+ultim|cancelar\s+ultim)\b/.test(lower)) {
                 if (lower.includes("entrada") || lower.includes("recebimento") || lower.includes("salario")) {
                   if (!entradas.length) {
-                    responderIA("⚠️ Não há nenhuma entrada para desfazer.");
+                    responderIA("⚠️ Não há nenhuma entrada para desfazer.", { falarResposta });
                     return;
                   }
                   const ultima = entradas[0];
@@ -2756,13 +3063,14 @@
                   responderIA(
                     ok
                       ? `↩️ Entrada desfeita: "${ultima.description}" (${moeda(ultima.amount)}).`
-                      : "❌ Não foi possível desfazer a entrada."
+                      : "❌ Não foi possível desfazer a entrada.",
+                    { falarResposta }
                   );
                   return;
                 }
 
                 if (!despesas.length) {
-                  responderIA("⚠️ Não há nenhuma saída para desfazer.");
+                  responderIA("⚠️ Não há nenhuma saída para desfazer.", { falarResposta });
                   return;
                 }
                 const ultimaSaida = despesas[0];
@@ -2770,7 +3078,8 @@
                 responderIA(
                   ok
                     ? `↩️ Saída desfeita: "${ultimaSaida.description}" (${moeda(ultimaSaida.amount)}).`
-                    : "❌ Não foi possível desfazer a saída."
+                    : "❌ Não foi possível desfazer a saída.",
+                  { falarResposta }
                 );
                 return;
               }
@@ -2814,7 +3123,8 @@
 
                 if (!nomeNovo) {
                   responderIA(
-                    "⚠️ Qual o nome da conta?\nExemplo: \"Abrir conta Nubank com saldo 200\"."
+                    "⚠️ Qual o nome da conta?\nExemplo: \"Abrir conta Nubank com saldo 200\".",
+                    { falarResposta }
                   );
                   return;
                 }
@@ -2827,13 +3137,14 @@
                 });
 
                 if (error) {
-                  responderIA(`❌ Erro ao criar conta: ${error.message}`);
+                  responderIA(`❌ Erro ao criar conta: ${error.message}`, { falarResposta });
                   return;
                 }
 
                 await carregarContas();
                 responderIA(
-                  `✅ Conta "${capitalizar(nomeNovo)}" criada com saldo inicial de ${moeda(saldoInicialNum)}.`
+                  `✅ Conta "${capitalizar(nomeNovo)}" criada com saldo inicial de ${moeda(saldoInicialNum)}.`,
+                  { falarResposta }
                 );
                 return;
               }
@@ -2868,7 +3179,8 @@
 
                 if (!nomeNovoCartao) {
                   responderIA(
-                    "⚠️ Informe o nome e o limite do cartão.\nExemplo: \"Criar cartão Inter com limite 2500 fecha dia 5 vence dia 12\"."
+                    "⚠️ Informe o nome e o limite do cartão.\nExemplo: \"Criar cartão Inter com limite 2500 fecha dia 5 vence dia 12\".",
+                    { falarResposta }
                   );
                   return;
                 }
@@ -2887,13 +3199,14 @@
                 });
 
                 if (error) {
-                  responderIA(`❌ Erro ao criar cartão: ${error.message}`);
+                  responderIA(`❌ Erro ao criar cartão: ${error.message}`, { falarResposta });
                   return;
                 }
 
                 await carregarCartoes(userId);
                 responderIA(
-                  `💳 Cartão "${capitalizar(nomeNovoCartao)}" criado com limite de ${moeda(limiteNum)}.`
+                  `💳 Cartão "${capitalizar(nomeNovoCartao)}" criado com limite de ${moeda(limiteNum)}.`,
+                  { falarResposta }
                 );
                 return;
               }
@@ -2909,7 +3222,7 @@
 
               if (ehCriarBillOuParcelamento) {
                 if (!contas.length) {
-                  responderIA("⚠️ Cadastre uma conta primeiro.");
+                  responderIA("⚠️ Cadastre uma conta primeiro.", { falarResposta });
                   return;
                 }
 
@@ -2935,7 +3248,8 @@
                 const valorMensal = extrairValorNumerico(textoSemParcelas);
                 if (!(valorMensal > 0)) {
                   responderIA(
-                    "⚠️ Não identifiquei o valor.\nExemplo: \"Criar parcelamento Moto 48x de 838,81 começando na parcela 10 dia 02/12\"."
+                    "⚠️ Não identifiquei o valor.\nExemplo: \"Criar parcelamento Moto 48x de 838,81 começando na parcela 10 dia 02/12\".",
+                    { falarResposta }
                   );
                   return;
                 }
@@ -3011,7 +3325,7 @@
 
                 const { error } = await supabase.from("bills").insert(registros);
                 if (error) {
-                  responderIA(`❌ Erro ao salvar: ${error.message}`);
+                  responderIA(`❌ Erro ao salvar: ${error.message}`, { falarResposta });
                   return;
                 }
 
@@ -3021,7 +3335,8 @@
                     registros.length > 1
                       ? `${registros.length} parcelas criadas`
                       : "Conta agendada"
-                  }: ${descFinal} (${moeda(valorMensal)} • 1º venc. ${formatarData(dataVencStr)}).`
+                  }: ${descFinal} (${moeda(valorMensal)} • 1º venc. ${formatarData(dataVencStr)}).`,
+                  { falarResposta }
                 );
                 return;
               }
@@ -3038,7 +3353,8 @@
                   atualizarMeta(metaAlvo.id, valorNum);
                   const novoAtual = Number(metaAlvo.atual || 0) + valorNum;
                   responderIA(
-                    `🎯 Guardado ${moeda(valorNum)} em "${metaAlvo.titulo}" (${moeda(novoAtual)} / ${moeda(metaAlvo.alvo)}).`
+                    `🎯 Guardado ${moeda(valorNum)} em "${metaAlvo.titulo}" (${moeda(novoAtual)} / ${moeda(metaAlvo.alvo)}).`,
+                    { falarResposta }
                   );
                   return;
                 }
@@ -3055,7 +3371,9 @@
                     { id: Date.now(), titulo: tituloFinal, alvo: valorNum, atual: 0 },
                     ...prev,
                   ]);
-                  responderIA(`🎯 Meta "${tituloFinal}" criada com objetivo de ${moeda(valorNum)}.`);
+                  responderIA(`🎯 Meta "${tituloFinal}" criada com objetivo de ${moeda(valorNum)}.`, {
+                    falarResposta,
+                  });
                   return;
                 }
               }
@@ -3070,12 +3388,16 @@
               if (ehTransferencia) {
                 const valorTransfNum = extrairValorNumerico(texto);
                 if (!(valorTransfNum > 0)) {
-                  responderIA("⚠️ Informe o valor da transferência. Ex: \"Transferir 50 do Nubank para dinheiro\".");
+                  responderIA("⚠️ Informe o valor da transferência. Ex: \"Transferir 50 do Nubank para dinheiro\".", {
+                    falarResposta,
+                  });
                   return;
                 }
 
                 if (contas.length < 2) {
-                  responderIA("⚠️ Cadastre pelo menos 2 contas para transferir entre elas.");
+                  responderIA("⚠️ Cadastre pelo menos 2 contas para transferir entre elas.", {
+                    falarResposta,
+                  });
                   return;
                 }
 
@@ -3099,7 +3421,8 @@
 
                 if (!origem || !destino) {
                   responderIA(
-                    `⚠️ Não identifiquei origem/destino. Contas: ${contas.map((c) => c.name).join(", ")}.`
+                    `⚠️ Não identifiquei origem/destino. Contas: ${contas.map((c) => c.name).join(", ")}.`,
+                    { falarResposta }
                   );
                   return;
                 }
@@ -3112,12 +3435,13 @@
                 );
 
                 if (!resultadoTransf.ok) {
-                  responderIA(`❌ ${resultadoTransf.erro}`);
+                  responderIA(`❌ ${resultadoTransf.erro}`, { falarResposta });
                   return;
                 }
 
                 responderIA(
-                  `✅ Transferido ${moeda(valorTransfNum)} de ${origem.name} (${moeda(resultadoTransf.novoSaldoOrigem)}) para ${destino.name} (${moeda(resultadoTransf.novoSaldoDestino)}).`
+                  `✅ Transferido ${moeda(valorTransfNum)} de ${origem.name} (${moeda(resultadoTransf.novoSaldoOrigem)}) para ${destino.name} (${moeda(resultadoTransf.novoSaldoDestino)}).`,
+                  { falarResposta }
                 );
                 return;
               }
@@ -3138,7 +3462,7 @@
                 if (lower.includes("fatura")) {
                   const faturasAbertas = faturas.filter((f) => f.status !== "paid");
                   if (!faturasAbertas.length) {
-                    responderIA("✅ Não há faturas em aberto para pagar.");
+                    responderIA("✅ Não há faturas em aberto para pagar.", { falarResposta });
                     return;
                   }
                   const cardAlvo = localizarCartao(texto, null);
@@ -3151,7 +3475,9 @@
 
                   const contaPagadora = encontrarContaPorTexto(texto, contas[0]);
                   if (!contaPagadora) {
-                    responderIA("⚠️ Cadastre uma conta bancária para pagar a fatura.");
+                    responderIA("⚠️ Cadastre uma conta bancária para pagar a fatura.", {
+                      falarResposta,
+                    });
                     return;
                   }
 
@@ -3191,7 +3517,8 @@
                   await carregarParcelas();
 
                   responderIA(
-                    `✅ Fatura de ${nomeCartaoPorId(faturaAlvo.card_id)} paga (${moeda(restante)}) em ${contaPagadora.name}. Saldo: ${moeda(novoSaldo)}.`
+                    `✅ Fatura de ${nomeCartaoPorId(faturaAlvo.card_id)} paga (${moeda(restante)}) em ${contaPagadora.name}. Saldo: ${moeda(novoSaldo)}.`,
+                    { falarResposta }
                   );
                   return;
                 }
@@ -3231,7 +3558,9 @@
                   }) || (termos.length === 0 ? pendentes[0] : null);
 
                 if (!billAlvo) {
-                  responderIA("⚠️ Não encontrei nenhuma conta pendente com esse nome.");
+                  responderIA("⚠️ Não encontrei nenhuma conta pendente com esse nome.", {
+                    falarResposta,
+                  });
                   return;
                 }
 
@@ -3239,12 +3568,13 @@
                 const resPag = await executarPagamentoBillDados(billAlvo, descontoNum, contaOverride);
 
                 if (!resPag.ok) {
-                  responderIA(`❌ ${resPag.erro}`);
+                  responderIA(`❌ ${resPag.erro}`, { falarResposta });
                   return;
                 }
 
                 responderIA(
-                  `✅ Pago "${billAlvo.description}" (${moeda(resPag.valorFinal)}) em ${resPag.contaNome}. Saldo: ${moeda(resPag.novoSaldo)}.`
+                  `✅ Pago "${billAlvo.description}" (${moeda(resPag.valorFinal)}) em ${resPag.contaNome}. Saldo: ${moeda(resPag.novoSaldo)}.`,
+                  { falarResposta }
                 );
                 return;
               }
@@ -3291,12 +3621,13 @@
                   });
 
                   if (!resCompra.ok) {
-                    responderIA(`❌ ${resCompra.erro}`);
+                    responderIA(`❌ ${resCompra.erro}`, { falarResposta });
                     return;
                   }
 
                   responderIA(
-                    `💳 "${descFinal}" (${moeda(valorCompraNum)} em ${qtdParcelas}x de ${moeda(resCompra.valorParcela)}) lançado no ${cartaoAlvo.name}.`
+                    `💳 "${descFinal}" (${moeda(valorCompraNum)} em ${qtdParcelas}x de ${moeda(resCompra.valorParcela)}) lançado no ${cartaoAlvo.name}.`,
+                    { falarResposta }
                   );
                   return;
                 }
@@ -3313,7 +3644,7 @@
                 const valorNum = Number(String(matchSaida[1]).replace(",", "."));
                 if (valorNum > 0) {
                   if (!contas.length) {
-                    responderIA("⚠️ Cadastre uma conta primeiro.");
+                    responderIA("⚠️ Cadastre uma conta primeiro.", { falarResposta });
                     return;
                   }
 
@@ -3344,7 +3675,8 @@
                     await carregarDespesas();
 
                     responderIA(
-                      `✅ Saída "${descricaoFinal}" (${moeda(valorNum)}) registrada em ${contaAlvo.name}. Saldo: ${moeda(novoSaldo)}.`
+                      `✅ Saída "${descricaoFinal}" (${moeda(valorNum)}) registrada em ${contaAlvo.name}. Saldo: ${moeda(novoSaldo)}.`,
+                      { falarResposta }
                     );
                     return;
                   }
@@ -3359,7 +3691,7 @@
                 const valorNum = Number(String(matchEntrada[1]).replace(",", "."));
                 if (valorNum > 0) {
                   if (!contas.length) {
-                    responderIA("⚠️ Cadastre uma conta primeiro.");
+                    responderIA("⚠️ Cadastre uma conta primeiro.", { falarResposta });
                     return;
                   }
 
@@ -3390,7 +3722,8 @@
                     await carregarEntradas();
 
                     responderIA(
-                      `✅ Entrada "${descricaoFinal}" (${moeda(valorNum)}) registrada em ${contaAlvo.name}. Saldo: ${moeda(novoSaldo)}.`
+                      `✅ Entrada "${descricaoFinal}" (${moeda(valorNum)}) registrada em ${contaAlvo.name}. Saldo: ${moeda(novoSaldo)}.`,
+                      { falarResposta }
                     );
                     return;
                   }
@@ -3451,11 +3784,13 @@
                 }`;
               }
 
-              responderIA(resposta);
+              responderIA(resposta, { falarResposta });
             } finally {
               setProcessandoIA(false);
             }
           }
+
+          processarComandoRef.current = processarComandoIA;
 
           async function criarConta(e) {
             e.preventDefault();
@@ -4671,8 +5006,8 @@
                         {mostrarManual && (
                           <div className="settings-section">
                             <div className="manual-box">
-                              <div><strong>1. Salário recorrente:</strong> Cadastre na aba <em>Entradas</em> ou peça para a <em>OR IA</em> (todo mês, toda semana ou de 15 em 15 dias).</div>
-                              <div><strong>2. OR IA + Voz:</strong> Pergunte quanto falta para pagar parcelas, crie contas, transfira saldo ou pague contas.</div>
+                              <div><strong>1. Modo Voz Contínuo:</strong> Na OR IA, toque em <em>Modo Voz</em> para conversar sem tocar na tela até encerrar.</div>
+                              <div><strong>2. Salário recorrente:</strong> Cadastre na aba <em>Entradas</em> ou peça para a <em>OR IA</em> (todo mês, toda semana ou de 15 em 15 dias).</div>
                               <div><strong>3. Desfazer:</strong> Estorne entradas ou saídas com um clique ou via IA.</div>
                             </div>
                           </div>
@@ -4871,25 +5206,63 @@
                       <div className="panel">
                         <div className="panel-title">
                           <div>
-                            <span>ASSISTENTE INTELIGENTE + VOZ</span>
+                            <span>CONVERSA POR VOZ EM TEMPO REAL</span>
                             <h2>OR IA</h2>
                           </div>
-                          <button
-                            type="button"
-                            className="secondary-button"
-                            onClick={() =>
-                              setMensagensIA([
-                                {
-                                  id: Date.now(),
-                                  autor: "ia",
-                                  texto: "Conversa limpa. Fale no microfone (🎤) ou digite o que precisa.",
-                                },
-                              ])
-                            }
-                          >
-                            Limpar
-                          </button>
+                          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                            <button
+                              type="button"
+                              className={`jarvis-btn ${modoJarvisAtivo ? "active" : ""}`}
+                              onClick={alternarModoJarvis}
+                            >
+                              {modoJarvisAtivo ? (
+                                <>
+                                  <span className="pulse-dot" />
+                                  <span>Encerrar Voz</span>
+                                </>
+                              ) : (
+                                <>
+                                  <span>🎙️</span>
+                                  <span>Modo Voz</span>
+                                </>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              className="secondary-button"
+                              onClick={() =>
+                                setMensagensIA([
+                                  {
+                                    id: Date.now(),
+                                    autor: "ia",
+                                    texto:
+                                      "Conversa limpa. Ative o Modo Voz para conversar continuamente ou digite abaixo.",
+                                  },
+                                ])
+                              }
+                            >
+                              Limpar
+                            </button>
+                          </div>
                         </div>
+
+                        {modoJarvisAtivo && (
+                          <div className="jarvis-status-bar">
+                            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                              <span className="pulse-dot" />
+                              <strong>Modo Voz ativo:</strong>
+                              <span>{statusJarvis || "Ouvindo você..."}</span>
+                            </div>
+                            <button
+                              type="button"
+                              className="secondary-button"
+                              style={{ padding: "5px 10px", fontSize: 12 }}
+                              onClick={() => encerrarModoJarvis(true)}
+                            >
+                              Parar
+                            </button>
+                          </div>
+                        )}
 
                         <div className="ia-chips">
                           <button
@@ -4945,7 +5318,7 @@
                             placeholder={
                               ouvindoVoz
                                 ? "Ouvindo você falar..."
-                                : "Ex: Quanto falta pro financiamento, salário de 1200 de 15 em 15 dias..."
+                                : "Digite ou toque em Modo Voz para conversar..."
                             }
                             value={perguntaIA}
                             onChange={(e) => setPerguntaIA(e.target.value)}
@@ -4954,8 +5327,8 @@
                           <button
                             type="button"
                             className={`mic-button ${ouvindoVoz ? "listening" : ""}`}
-                            onClick={alternarVozIA}
-                            title={ouvindoVoz ? "Parar gravação" : "Falar com a OR IA"}
+                            onClick={alternarVozUnica}
+                            title="Comando único de voz"
                             disabled={processandoIA}
                           >
                             {ouvindoVoz ? "⏹" : "🎤"}
