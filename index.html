@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#050505" />
+    <meta name="theme-color" content="#070708" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -95,8 +95,8 @@
 
       :root {
         font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        color: #fff;
-        background: #050505;
+        color: #f4f4f6;
+        background: #070708;
       }
 
       html,
@@ -105,16 +105,18 @@
         margin: 0;
         min-width: 320px;
         min-height: 100%;
-        background: #050505;
+        background: #070708;
       }
 
       body {
         min-height: 100vh;
+        -webkit-font-smoothing: antialiased;
       }
 
       button {
         font: inherit;
         cursor: pointer;
+        transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, opacity 0.16s ease;
       }
 
       input,
@@ -123,23 +125,24 @@
         font: inherit;
         width: 100%;
         padding: 12px 14px;
-        border: 1px solid #262626;
-        border-radius: 9px;
-        background: #101010;
-        color: #fff;
+        border: 1px solid #222227;
+        border-radius: 11px;
+        background: #0e0e11;
+        color: #f4f4f6;
         outline: none;
+        transition: border-color 0.16s ease;
       }
 
       input:focus,
       select:focus,
       textarea:focus {
-        border-color: #555;
+        border-color: #6b6b76;
       }
 
       .app {
         min-height: 100vh;
-        background: #050505;
-        color: #fff;
+        background: #070708;
+        color: #f4f4f6;
       }
 
       .layout {
@@ -149,10 +152,10 @@
       .sidebar {
         position: fixed;
         inset: 0 auto 0 0;
-        width: 250px;
-        padding: 28px 18px;
-        background: #080808;
-        border-right: 1px solid #1d1d1d;
+        width: 248px;
+        padding: 26px 16px;
+        background: #09090b;
+        border-right: 1px solid #18181c;
         z-index: 1000;
         display: flex;
         flex-direction: column;
@@ -162,66 +165,75 @@
         display: flex;
         align-items: center;
         gap: 12px;
-        padding: 4px 8px 30px;
+        padding: 2px 8px 26px;
       }
 
       .brand-logo {
-        width: 42px;
-        height: 42px;
-        border: 1px solid #fff;
+        width: 40px;
+        height: 40px;
+        border: 1px solid rgba(255, 255, 255, 0.85);
         border-radius: 12px;
         display: grid;
         place-items: center;
-        font-size: 20px;
+        font-size: 18px;
         font-weight: 800;
         flex-shrink: 0;
+        background: #101014;
       }
 
       .brand-name {
-        font-size: 18px;
-        font-weight: 750;
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.2px;
       }
 
       .brand-subtitle,
       .eyebrow,
-      .panel-title span,
-      .page span {
-        color: #666;
-        font-size: 9px;
-        letter-spacing: 1.8px;
-        font-weight: 700;
+      .panel-title span {
+        color: #71717a;
+        font-size: 10px;
+        letter-spacing: 1.6px;
+        font-weight: 600;
+        text-transform: uppercase;
       }
 
       .nav {
         display: grid;
-        gap: 5px;
+        gap: 3px;
         overflow-y: auto;
-        padding-bottom: 16px;
+        padding-bottom: 14px;
       }
 
       .nav-button,
       .settings-button {
         width: 100%;
-        padding: 12px 13px;
+        padding: 11px 13px;
         border: 0;
-        border-radius: 9px;
+        border-radius: 10px;
         background: transparent;
-        color: #777;
+        color: #8b8b96;
         text-align: left;
+        font-size: 14px;
+        font-weight: 500;
       }
 
       .nav-button:hover,
       .nav-button.active,
       .settings-button:hover {
-        background: #151515;
-        color: #fff;
+        background: #141418;
+        color: #ffffff;
+      }
+
+      .nav-button.active {
+        font-weight: 600;
       }
 
       .settings-button {
         margin-top: auto;
-        border-top: 1px solid #181818;
+        border-top: 1px solid #17171b;
         border-radius: 0;
         padding-top: 16px;
+        font-size: 13px;
       }
 
       .overlay {
@@ -229,17 +241,22 @@
       }
 
       .main {
-        width: calc(100% - 250px);
-        margin-left: 250px;
+        width: calc(100% - 248px);
+        margin-left: 248px;
       }
 
       .topbar {
-        height: 90px;
-        padding: 20px 42px;
-        border-bottom: 1px solid #1d1d1d;
+        height: 82px;
+        padding: 18px 40px;
+        border-bottom: 1px solid #16161a;
+        background: rgba(7, 7, 8, 0.85);
+        backdrop-filter: blur(12px);
         display: flex;
         align-items: center;
         gap: 16px;
+        position: sticky;
+        top: 0;
+        z-index: 900;
       }
 
       .topbar > div:nth-child(2) {
@@ -247,9 +264,10 @@
       }
 
       .topbar h1 {
-        margin: 4px 0 0;
-        font-size: 25px;
+        margin: 3px 0 0;
+        font-size: 22px;
         font-weight: 700;
+        letter-spacing: -0.4px;
       }
 
       .topbar-actions {
@@ -259,43 +277,43 @@
       }
 
       .profile {
-        width: 38px;
-        height: 38px;
-        border: 1px solid #333;
+        width: 36px;
+        height: 36px;
+        border: 1px solid #232329;
         border-radius: 50%;
-        background: #101010;
+        background: #0e0e11;
         display: grid;
         place-items: center;
-        color: #aaa;
+        color: #b4b4be;
         font-size: 12px;
+        font-weight: 600;
       }
 
       .profile:hover {
-        border-color: #666;
+        border-color: #4c4c57;
         color: #fff;
       }
 
       .mobile-menu {
         display: none;
-        border: 1px solid #292929;
-        border-radius: 9px;
-        background: #101010;
+        border: 1px solid #232329;
+        border-radius: 10px;
+        background: #0e0e11;
         color: #fff;
-        width: 42px;
-        height: 42px;
+        width: 40px;
+        height: 40px;
       }
 
       .content {
-        padding: 38px 42px 96px;
-        max-width: 1450px;
+        padding: 32px 40px 96px;
+        max-width: 1220px;
       }
 
       .hero {
-        min-height: 170px;
-        padding: 32px;
-        border: 1px solid #222;
+        padding: 28px 30px;
+        border: 1px solid #1b1b20;
         border-radius: 20px;
-        background: linear-gradient(135deg, #111, #080808);
+        background: linear-gradient(180deg, #101014 0%, #0b0b0d 100%);
         display: flex;
         justify-content: space-between;
         align-items: flex-end;
@@ -306,15 +324,23 @@
       .hero span,
       .stat-card span {
         display: block;
-        color: #777;
-        font-size: 12px;
-        margin-bottom: 10px;
+        color: #848490;
+        font-size: 11px;
+        letter-spacing: 0.5px;
+        margin-bottom: 8px;
       }
 
       .hero strong {
         display: block;
-        font-size: 42px;
-        letter-spacing: -1.5px;
+        font-size: 38px;
+        font-weight: 750;
+        letter-spacing: -1.2px;
+      }
+
+      .hero-sub {
+        margin-top: 8px;
+        font-size: 12.5px;
+        color: #9a9aa6;
       }
 
       .hero-actions {
@@ -325,46 +351,55 @@
       }
 
       .primary-button {
-        padding: 13px 18px;
+        padding: 11px 16px;
         border: 0;
-        border-radius: 9px;
-        background: #fff;
-        color: #000;
-        font-weight: 700;
+        border-radius: 10px;
+        background: #f4f4f6;
+        color: #070708;
+        font-weight: 650;
+        font-size: 13.5px;
+      }
+
+      .primary-button:hover {
+        background: #ffffff;
       }
 
       .secondary-button {
         padding: 10px 14px;
-        border: 1px solid #2b2b2b;
-        border-radius: 9px;
-        background: #121212;
-        color: #ddd;
-        font-weight: 600;
+        border: 1px solid #232329;
+        border-radius: 10px;
+        background: #0e0e12;
+        color: #d4d4dc;
+        font-weight: 550;
+        font-size: 13px;
       }
 
       .secondary-button:hover {
-        background: #1b1b1b;
-        color: #fff;
+        background: #16161c;
+        color: #ffffff;
+        border-color: #34343e;
       }
 
       .danger-button {
         padding: 10px 14px;
-        border: 1px solid #5c1f1f;
-        border-radius: 9px;
-        background: #240d0d;
+        border: 1px solid rgba(248, 113, 113, 0.25);
+        border-radius: 10px;
+        background: rgba(248, 113, 113, 0.08);
         color: #fca5a5;
-        font-weight: 600;
+        font-weight: 550;
+        font-size: 13px;
       }
 
       .danger-button:hover {
-        background: #361212;
+        background: rgba(248, 113, 113, 0.14);
         color: #fff;
       }
 
       .modal-backdrop {
         position: fixed;
         inset: 0;
-        background: rgba(0, 0, 0, 0.78);
+        background: rgba(0, 0, 0, 0.75);
+        backdrop-filter: blur(4px);
         display: grid;
         place-items: center;
         padding: 20px;
@@ -373,23 +408,23 @@
 
       .modal-card {
         width: 100%;
-        max-width: 450px;
-        max-height: 90vh;
+        max-width: 440px;
+        max-height: 88vh;
         overflow-y: auto;
         padding: 24px;
-        border: 1px solid #262626;
-        border-radius: 16px;
-        background: #0d0d0d;
+        border: 1px solid #202026;
+        border-radius: 18px;
+        background: #0c0c0f;
       }
 
       .modal-card h3 {
-        margin: 6px 0 8px;
+        margin: 6px 0 6px;
         font-size: 18px;
       }
 
       .modal-card p {
         margin: 0 0 18px;
-        color: #777;
+        color: #848490;
         font-size: 13px;
       }
 
@@ -397,39 +432,39 @@
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 10px;
-        margin-bottom: 12px;
+        margin-bottom: 10px;
       }
 
       .option-btn {
         padding: 16px 12px;
-        border: 1px solid #2b2b2b;
+        border: 1px solid #212127;
         border-radius: 12px;
-        background: #121212;
+        background: #101014;
         color: #fff;
-        font-weight: 700;
+        font-weight: 650;
         display: grid;
         gap: 4px;
         text-align: center;
       }
 
       .option-btn:hover {
-        background: #1c1c1c;
-        border-color: #fff;
+        background: #16161c;
+        border-color: #52525e;
       }
 
       .settings-section {
-        border-top: 1px solid #1e1e1e;
+        border-top: 1px solid #18181d;
         padding-top: 16px;
         margin-top: 16px;
       }
 
       .manual-box {
         padding: 14px;
-        border: 1px solid #222;
+        border: 1px solid #1d1d23;
         border-radius: 12px;
-        background: #111;
-        font-size: 12px;
-        color: #bbb;
+        background: #101014;
+        font-size: 12.5px;
+        color: #b8b8c2;
         line-height: 1.55;
         display: grid;
         gap: 8px;
@@ -443,38 +478,40 @@
         display: grid;
         grid-template-columns: repeat(3, 1fr);
         gap: 14px;
-        margin: 14px 0;
+        margin: 16px 0;
       }
 
       .stat-card {
-        padding: 22px;
-        border: 1px solid #202020;
+        padding: 20px 22px;
+        border: 1px solid #18181d;
         border-radius: 16px;
-        background: #0b0b0b;
+        background: #0b0b0e;
       }
 
       .stat-card strong {
         display: block;
-        font-size: 22px;
-        margin-bottom: 7px;
+        font-size: 21px;
+        font-weight: 700;
+        margin-bottom: 6px;
       }
 
       .stat-card small {
-        color: #555;
+        color: #71717a;
+        font-size: 12px;
       }
 
       .dashboard-grid {
         display: grid;
-        grid-template-columns: 1.6fr 0.8fr;
-        gap: 14px;
-        margin-top: 14px;
+        grid-template-columns: 1.5fr 1fr;
+        gap: 16px;
+        margin-top: 16px;
       }
 
       .panel {
-        padding: 25px;
-        border: 1px solid #202020;
-        border-radius: 16px;
-        background: #0b0b0b;
+        padding: 22px 24px;
+        border: 1px solid #18181d;
+        border-radius: 18px;
+        background: #0b0b0e;
         margin-bottom: 16px;
       }
 
@@ -482,19 +519,20 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: 20px;
+        margin-bottom: 18px;
         flex-wrap: wrap;
         gap: 10px;
       }
 
       .panel h2 {
-        margin: 6px 0 0;
-        font-size: 18px;
+        margin: 4px 0 0;
+        font-size: 17px;
+        font-weight: 650;
       }
 
       .form-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
         gap: 12px;
         align-items: end;
       }
@@ -506,13 +544,13 @@
 
       .field label {
         font-size: 11px;
-        color: #888;
+        color: #8b8b96;
         font-weight: 600;
       }
 
       .filter-bar {
         display: flex;
-        gap: 10px;
+        gap: 8px;
         flex-wrap: wrap;
         align-items: center;
       }
@@ -520,20 +558,21 @@
       .filter-bar select,
       .filter-bar input {
         width: auto;
-        min-width: 170px;
-        padding: 9px 12px;
+        min-width: 155px;
+        padding: 8px 12px;
+        font-size: 13px;
       }
 
       .list {
         display: grid;
-        gap: 10px;
+        gap: 8px;
       }
 
       .list-item {
-        padding: 15px 16px;
-        border: 1px solid #1c1c1c;
-        border-radius: 12px;
-        background: #0f0f0f;
+        padding: 14px 16px;
+        border: 1px solid #17171c;
+        border-radius: 13px;
+        background: #0e0e12;
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -543,24 +582,25 @@
 
       .list-item strong {
         display: block;
-        font-size: 15px;
-        margin-bottom: 4px;
+        font-size: 14.5px;
+        font-weight: 600;
+        margin-bottom: 3px;
       }
 
       .list-item small {
-        color: #777;
+        color: #7b7b86;
         font-size: 12px;
       }
 
       .group-card {
-        border: 1px solid #1e1e1e;
+        border: 1px solid #19191f;
         border-radius: 14px;
-        background: #0f0f0f;
+        background: #0e0e12;
         overflow: hidden;
       }
 
       .group-header {
-        padding: 16px;
+        padding: 15px 16px;
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -569,9 +609,9 @@
       }
 
       .group-children {
-        border-top: 1px solid #1b1b1b;
-        background: #090909;
-        padding: 12px;
+        border-top: 1px solid #16161b;
+        background: #09090c;
+        padding: 10px;
         display: grid;
         gap: 8px;
       }
@@ -581,60 +621,63 @@
         padding: 4px 9px;
         border-radius: 999px;
         font-size: 11px;
-        font-weight: 700;
+        font-weight: 650;
       }
 
       .badge-pending {
-        background: #271f0e;
+        background: rgba(245, 185, 66, 0.12);
         color: #f5b942;
       }
 
       .badge-paid {
-        background: #0e2618;
+        background: rgba(74, 222, 128, 0.12);
         color: #4ade80;
       }
 
       .empty {
-        min-height: 180px;
+        min-height: 150px;
         display: grid;
         place-content: center;
         text-align: center;
+        padding: 16px;
       }
 
       .empty-icon {
-        color: #444;
-        font-size: 30px;
+        color: #52525e;
+        font-size: 24px;
       }
 
       .empty h3 {
-        margin: 10px 0 5px;
-        font-size: 16px;
+        margin: 8px 0 4px;
+        font-size: 15px;
+        font-weight: 600;
       }
 
-      .empty p,
-      .page p {
+      .empty p {
         margin: 0;
-        color: #555;
-        font-size: 13px;
+        color: #71717a;
+        font-size: 12.5px;
       }
 
       .quick-actions {
         display: grid;
-        gap: 9px;
+        gap: 8px;
       }
 
       .quick-actions button {
-        padding: 13px;
-        border: 1px solid #252525;
-        border-radius: 9px;
-        background: #101010;
-        color: #aaa;
+        padding: 12px 14px;
+        border: 1px solid #1c1c22;
+        border-radius: 11px;
+        background: #0e0e12;
+        color: #c6c6d0;
         text-align: left;
+        font-size: 13px;
       }
 
       .quick-actions button:hover {
-        color: #fff;
-        border-color: #3a3a3a;
+        color: #ffffff;
+        border-color: #32323c;
+        background: #141419;
       }
 
       .login-wrapper {
@@ -646,30 +689,30 @@
 
       .login-box {
         width: 100%;
-        max-width: 400px;
-        padding: 32px;
-        border: 1px solid #202020;
+        max-width: 390px;
+        padding: 30px;
+        border: 1px solid #1b1b20;
         border-radius: 20px;
-        background: #0b0b0b;
+        background: #0b0b0e;
       }
 
       .card-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
         gap: 14px;
       }
 
       .credit-card-box {
-        padding: 20px;
-        border: 1px solid #262626;
+        padding: 18px 20px;
+        border: 1px solid #1f1f26;
         border-radius: 16px;
-        background: linear-gradient(145deg, #141414, #0a0a0a);
+        background: #0e0e13;
       }
 
       .progress-bar {
         width: 100%;
-        height: 8px;
-        background: #1c1c1c;
+        height: 6px;
+        background: #1b1b21;
         border-radius: 999px;
         overflow: hidden;
         margin: 10px 0;
@@ -677,34 +720,33 @@
 
       .progress-fill {
         height: 100%;
-        background: #fff;
+        background: #f4f4f6;
         transition: width 0.25s ease;
       }
 
       .error-box {
-        max-width: 560px;
+        max-width: 540px;
         margin: 40px auto;
-        padding: 24px;
-        border: 1px solid #3a1d1d;
+        padding: 22px;
+        border: 1px solid rgba(248, 113, 113, 0.3);
         border-radius: 16px;
-        background: #140909;
+        background: #140b0b;
         color: #fca5a5;
         font-size: 13px;
         line-height: 1.5;
-        word-break: break-word;
       }
 
       .ia-chat-box {
         display: flex;
         flex-direction: column;
-        gap: 12px;
-        max-height: 440px;
+        gap: 10px;
+        max-height: 430px;
         overflow-y: auto;
         padding: 16px;
-        border: 1px solid #1c1c1c;
+        border: 1px solid #17171c;
         border-radius: 14px;
-        background: #080808;
-        margin-bottom: 14px;
+        background: #08080a;
+        margin-bottom: 12px;
       }
 
       .ia-msg {
@@ -718,60 +760,60 @@
 
       .ia-msg-bot {
         align-self: flex-start;
-        background: #121212;
-        border: 1px solid #242424;
-        color: #eee;
+        background: #101014;
+        border: 1px solid #1e1e25;
+        color: #ececef;
       }
 
       .ia-msg-user {
         align-self: flex-end;
-        background: #fff;
-        color: #050505;
-        font-weight: 500;
+        background: #f4f4f6;
+        color: #070708;
+        font-weight: 550;
       }
 
       .ia-chips {
         display: flex;
         gap: 8px;
         flex-wrap: wrap;
-        margin-bottom: 14px;
+        margin-bottom: 12px;
       }
 
       .ia-chip {
-        padding: 8px 12px;
-        border: 1px solid #2a2a2a;
+        padding: 7px 12px;
+        border: 1px solid #212128;
         border-radius: 999px;
-        background: #111;
-        color: #ccc;
+        background: #0e0e12;
+        color: #b8b8c2;
         font-size: 12px;
       }
 
       .ia-chip:hover {
-        border-color: #fff;
-        color: #fff;
+        border-color: #4b4b56;
+        color: #ffffff;
       }
 
       .ia-input-row {
         display: flex;
-        gap: 10px;
+        gap: 8px;
         align-items: center;
       }
 
       .mic-button {
         height: 44px;
-        min-width: 46px;
-        padding: 0 12px;
-        border: 1px solid #2c2c2c;
-        border-radius: 9px;
-        background: #121212;
+        min-width: 44px;
+        padding: 0 11px;
+        border: 1px solid #232329;
+        border-radius: 11px;
+        background: #0e0e12;
         color: #fff;
-        font-size: 16px;
+        font-size: 15px;
         flex-shrink: 0;
       }
 
       .mic-button.listening {
         border-color: #f87171;
-        background: #2a0d0d;
+        background: rgba(248, 113, 113, 0.14);
         color: #fca5a5;
       }
 
@@ -780,21 +822,17 @@
         right: 22px;
         bottom: 22px;
         z-index: 1500;
-        padding: 14px 18px;
-        border: 1px solid #333;
+        padding: 12px 16px;
+        border: 1px solid #2b2b34;
         border-radius: 999px;
-        background: #fff;
-        color: #050505;
-        font-weight: 800;
+        background: #f4f4f6;
+        color: #070708;
+        font-weight: 700;
         font-size: 13px;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
         display: flex;
         align-items: center;
-        gap: 8px;
-      }
-
-      .fab-ia:hover {
-        transform: translateY(-2px);
+        gap: 7px;
       }
 
       @media (max-width: 800px) {
@@ -802,11 +840,10 @@
           left: 0;
           top: 0;
           bottom: 0;
-          width: 280px;
+          width: 272px;
           padding: 22px 16px;
           transform: translateX(-100%);
           transition: transform 0.2s ease;
-          border-right: 1px solid #222;
         }
 
         .sidebar.mobile-open {
@@ -824,12 +861,15 @@
         .main {
           width: 100%;
           margin-left: 0;
-          padding-bottom: 20px;
         }
 
         .topbar {
-          height: 70px;
-          padding: 14px 16px;
+          height: 68px;
+          padding: 12px 16px;
+        }
+
+        .topbar h1 {
+          font-size: 19px;
         }
 
         .mobile-menu {
@@ -838,12 +878,11 @@
         }
 
         .content {
-          padding: 16px 16px 92px;
+          padding: 18px 16px 92px;
         }
 
         .hero {
-          min-height: 150px;
-          padding: 22px;
+          padding: 22px 20px;
           align-items: flex-start;
           flex-direction: column;
         }
@@ -861,13 +900,13 @@
         }
 
         .ia-msg {
-          max-width: 94%;
+          max-width: 93%;
         }
 
         .fab-ia {
           right: 16px;
           bottom: 16px;
-          padding: 13px 16px;
+          padding: 12px 15px;
         }
       }
     </style>
@@ -923,7 +962,7 @@
             if (!ctx) return "";
 
             var raio = Math.round(tamanho * 0.22);
-            ctx.fillStyle = "#050505";
+            ctx.fillStyle = "#070708";
             tracarRetanguloArredondado(ctx, 0, 0, tamanho, tamanho, raio);
             ctx.fill();
 
@@ -984,8 +1023,8 @@
             scope: scopeUrl,
             display: "standalone",
             orientation: "portrait",
-            background_color: "#050505",
-            theme_color: "#050505",
+            background_color: "#070708",
+            theme_color: "#070708",
             icons: iconesManifest
           };
 
@@ -1002,7 +1041,7 @@
 
         if (isSecure && "serviceWorker" in navigator) {
           var swCode = [
-            "const CACHE_NAME = 'or-finance-pwa-v12';",
+            "const CACHE_NAME = 'or-finance-pwa-v13';",
             "self.addEventListener('install', (event) => {",
             "  self.skipWaiting();",
             "  event.waitUntil(caches.open(CACHE_NAME));",
@@ -1139,6 +1178,13 @@
           return new Date(anoDestino, mesDestino, Math.min(diaOriginal, ultimoDia));
         }
 
+        function adicionarDias(data, dias) {
+          const base = data instanceof Date ? new Date(data.getTime()) : new Date(data);
+          const copia = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+          copia.setDate(copia.getDate() + Number(dias || 0));
+          return copia;
+        }
+
         function formatarData(data) {
           if (!data) return "-";
           const partes = String(data).slice(0, 10).split("-");
@@ -1201,7 +1247,6 @@
           const hoje = new Date();
           const str = String(texto || "");
 
-          // DD/MM/YYYY ou DD-MM-YYYY
           const full = str.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
           if (full) {
             const dia = String(full[1]).padStart(2, "0");
@@ -1210,7 +1255,6 @@
             return `${ano}-${mes}-${dia}`;
           }
 
-          // DD/MM
           const curto = str.match(/(\d{1,2})[\/\-](\d{1,2})(?![\/\-]\d)/);
           if (curto) {
             const dia = String(curto[1]).padStart(2, "0");
@@ -1218,8 +1262,8 @@
             return `${hoje.getFullYear()}-${mes}-${dia}`;
           }
 
-          // "dia 15" ou "vencimento 15"
-          const diaMatch = normalizarTexto(str).match(/(?:dia|vencimento|vence)\s+(\d{1,2})\b/);
+          const norm = normalizarTexto(str);
+          const diaMatch = norm.match(/(?:todo\s+dia|dia|vencimento|vence)\s+(\d{1,2})\b/);
           if (diaMatch) {
             const diaNum = Math.min(31, Math.max(1, Number(diaMatch[1])));
             const dataAlvo = new Date(hoje.getFullYear(), hoje.getMonth(), diaNum);
@@ -1229,7 +1273,24 @@
             return dataParaString(dataAlvo);
           }
 
-          if (normalizarTexto(str).includes("amanha")) {
+          const diasSemana = [
+            { chave: "domingo", idx: 0 },
+            { chave: "segunda", idx: 1 },
+            { chave: "terca", idx: 2 },
+            { chave: "quarta", idx: 3 },
+            { chave: "quinta", idx: 4 },
+            { chave: "sexta", idx: 5 },
+            { chave: "sabado", idx: 6 },
+          ];
+          for (const d of diasSemana) {
+            if (norm.includes(d.chave)) {
+              const baseHoje = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+              const diff = (d.idx - baseHoje.getDay() + 7) % 7;
+              return dataParaString(adicionarDias(baseHoje, diff));
+            }
+          }
+
+          if (norm.includes("amanha")) {
             const amanha = new Date(hoje);
             amanha.setDate(amanha.getDate() + 1);
             return dataParaString(amanha);
@@ -1354,12 +1415,28 @@
             }
           });
 
+          const [salariosRecorrentes, setSalariosRecorrentes] = useState(() => {
+            try {
+              return JSON.parse(localStorage.getItem(`orfinance_salaries_${userId}`) || "[]");
+            } catch {
+              return [];
+            }
+          });
+          const [tituloSalario, setTituloSalario] = useState("Salário");
+          const [valorSalario, setValorSalario] = useState("");
+          const [frequenciaSalario, setFrequenciaSalario] = useState("mensal");
+          const [dataInicioSalario, setDataInicioSalario] = useState(
+            new Date().toISOString().split("T")[0]
+          );
+          const [contaSalarioIdx, setContaSalarioIdx] = useState("");
+          const [ocorrenciasSalario, setOcorrenciasSalario] = useState("6");
+
           const [mensagensIA, setMensagensIA] = useState([
             {
               id: 1,
               autor: "ia",
               texto:
-                "Olá! Eu sou a OR IA.\n\nExecuto tudo no seu financeiro por texto ou voz (🎤):\n• Perguntas inteligentes: \"Quanto falta pra pagar o financiamento?\" ou \"Dá pra pagar a internet?\"\n• Contas: \"Criar conta Mercado Pago com saldo 200\"\n• Gastos e Entradas: \"Gastei R$ 12 pneu em dinheiro\" / \"Recebi 1500 salário\"\n• Transferências: \"Transferir 100 do Nubank para dinheiro\"\n• Pagamentos: \"Pagar financiamento da moto\" / \"Pagar fatura Nubank\"\n• Parcelamentos/Recorrentes: \"Criar parcelamento Moto 48x de 838,81 começando na 10 dia 02/12\"\n• Cartões e Metas: \"Comprei celular 1200 em 10x no Nubank\" / \"Criar meta Moto 15000\"",
+                "Olá! Eu sou a OR IA.\n\nPeça por texto ou voz (🎤):\n• \"Quanto falta pra pagar o financiamento?\"\n• \"Cadastrar salário de 1800 todo mês dia 5\"\n• \"Salário de 600 toda semana\" ou \"Salário de 1200 de 15 em 15 dias\"\n• \"Abrir conta Nubank com saldo 500\" / \"Transferir 100 do Nubank para dinheiro\"\n• \"Pagar financiamento da moto\" / \"Gastei 25 lanche\"",
             },
           ]);
           const [perguntaIA, setPerguntaIA] = useState("");
@@ -1513,11 +1590,22 @@
             } catch {
               setTransferencias([]);
             }
+            try {
+              const salariosSalvos = JSON.parse(localStorage.getItem(`orfinance_salaries_${userId}`) || "[]");
+              setSalariosRecorrentes(salariosSalvos);
+            } catch {
+              setSalariosRecorrentes([]);
+            }
           }, [userId]);
 
           function salvarTransferenciasLocal(lista) {
             if (!userId) return;
             localStorage.setItem(`orfinance_transfers_${userId}`, JSON.stringify(lista));
+          }
+
+          function salvarSalariosLocal(lista) {
+            if (!userId) return;
+            localStorage.setItem(`orfinance_salaries_${userId}`, JSON.stringify(lista));
           }
 
           async function carregarContas() {
@@ -1686,6 +1774,143 @@
             }
             setFaturas(data || []);
             return data || [];
+          }
+
+          function labelFrequenciaSalario(freq) {
+            if (freq === "semanal") return "Toda semana";
+            if (freq === "quinzenal") return "De 15 em 15 dias";
+            return "Todo mês";
+          }
+
+          function gerarDatasSalario({ frequencia, dataInicioStr, ocorrencias }) {
+            const qtd = Math.min(36, Math.max(1, Number(ocorrencias) || 1));
+            const base = new Date(`${dataInicioStr}T00:00:00`);
+            const datas = [];
+
+            for (let i = 0; i < qtd; i++) {
+              if (frequencia === "semanal") {
+                datas.push(dataParaString(adicionarDias(base, i * 7)));
+              } else if (frequencia === "quinzenal") {
+                datas.push(dataParaString(adicionarDias(base, i * 15)));
+              } else {
+                datas.push(dataParaString(adicionarMes(base, i)));
+              }
+            }
+            return datas;
+          }
+
+          async function registrarSalarioRecorrenteDados({
+            titulo,
+            valor,
+            frequencia,
+            dataInicioStr,
+            conta,
+            ocorrencias,
+          }) {
+            if (!conta) {
+              return { ok: false, erro: "Selecione uma conta de destino." };
+            }
+            const valorNum = Number(valor || 0);
+            if (!(valorNum > 0)) {
+              return { ok: false, erro: "Informe um valor de salário maior que zero." };
+            }
+
+            const idConta = conta.id ?? conta.uuid;
+            const colId = conta.id !== undefined ? "id" : "uuid";
+            const hojeStr = new Date().toISOString().split("T")[0];
+            const datas = gerarDatasSalario({ frequencia, dataInicioStr, ocorrencias });
+            const tituloLimpo = capitalizar(titulo?.trim() || "Salário");
+
+            const entradasHojeOuAnteriores = datas.filter((d) => d <= hojeStr);
+            const lancamentosParaInserir = entradasHojeOuAnteriores.map((dt) => ({
+              user_id: userId,
+              account_id: idConta,
+              description: `${tituloLimpo} (${labelFrequenciaSalario(frequencia)})`,
+              amount: valorNum,
+              income_date: dt,
+            }));
+
+            let saldoAtualizado = Number(conta.balance || 0);
+
+            if (lancamentosParaInserir.length > 0) {
+              const { error: erroIncomes } = await supabase
+                .from("incomes")
+                .insert(lancamentosParaInserir);
+
+              if (erroIncomes) {
+                return { ok: false, erro: erroIncomes.message };
+              }
+
+              const totalCreditadoHoje = valorNum * lancamentosParaInserir.length;
+              saldoAtualizado = saldoAtualizado + totalCreditadoHoje;
+
+              const { error: erroSaldo } = await supabase
+                .from("accounts")
+                .update({ balance: saldoAtualizado })
+                .eq(colId, idConta);
+
+              if (erroSaldo) {
+                return { ok: false, erro: erroSaldo.message };
+              }
+            }
+
+            const novoPlano = {
+              id: Date.now(),
+              titulo: tituloLimpo,
+              valor: valorNum,
+              frequencia,
+              dataInicio: dataInicioStr,
+              proximaData: datas.find((d) => d > hojeStr) || datas[datas.length - 1],
+              account_id: idConta,
+              account_name: conta.name,
+              ocorrencias: datas.length,
+            };
+
+            const atualizados = [novoPlano, ...salariosRecorrentes];
+            setSalariosRecorrentes(atualizados);
+            salvarSalariosLocal(atualizados);
+
+            await carregarContas();
+            await carregarEntradas();
+
+            return {
+              ok: true,
+              novoPlano,
+              creditadosAgora: lancamentosParaInserir.length,
+              saldoAtualizado,
+              datas,
+            };
+          }
+
+          async function salvarSalarioRecorrente(e) {
+            e.preventDefault();
+            const conta = contas[Number(contaSalarioIdx)];
+            const res = await registrarSalarioRecorrenteDados({
+              titulo: tituloSalario,
+              valor: valorSalario,
+              frequencia: frequenciaSalario,
+              dataInicioStr: dataInicioSalario,
+              conta,
+              ocorrencias: ocorrenciasSalario,
+            });
+
+            if (!res.ok) {
+              alert(res.erro);
+              return;
+            }
+
+            setValorSalario("");
+            alert(
+              res.creditadosAgora > 0
+                ? `Salário cadastrado! ${res.creditadosAgora} recebimento(s) já creditado(s) em ${conta.name}.`
+                : `Salário recorrente (${labelFrequenciaSalario(frequenciaSalario)}) programado com ${res.datas.length} data(s)!`
+            );
+          }
+
+          function removerSalarioRecorrente(id) {
+            const filtrados = salariosRecorrentes.filter((s) => s.id !== id);
+            setSalariosRecorrentes(filtrados);
+            salvarSalariosLocal(filtrados);
           }
 
           function localizarConta(textoBusca, excluirConta = null) {
@@ -2321,7 +2546,66 @@
               const limiteDisp = cartoes.reduce((acc, c) => acc + Number(c.available_limit || 0), 0);
 
               // =========================================================================
-              // 1. CONSULTA DE COBERTURA ("Quanto falta pra pagar o financiamento / conta?")
+              // 1. CADASTRAR SALÁRIO RECORRENTE (MENSAL / SEMANAL / 15 EM 15 DIAS)
+              // =========================================================================
+              const ehSalarioRecorrente =
+                /\bsalario\b/.test(lower) &&
+                /\b(cadastrar|criar|programar|recorrente|todo\s+mes|toda\s+semana|15\s+em\s+15|quinzenal|mensal|semanal)\b/.test(
+                  lower
+                );
+
+              if (ehSalarioRecorrente) {
+                if (!contas.length) {
+                  responderIA("⚠️ Cadastre uma conta primeiro antes de programar um salário.");
+                  return;
+                }
+
+                const valorSal = extrairValorNumerico(texto);
+                if (!(valorSal > 0)) {
+                  responderIA(
+                    "⚠️ Informe o valor do salário.\nExemplos:\n• \"Cadastrar salário de 1800 todo mês dia 5\"\n• \"Salário de 600 toda semana\"\n• \"Salário de 1200 de 15 em 15 dias\""
+                  );
+                  return;
+                }
+
+                let freq = "mensal";
+                if (/\b(15\s+em\s+15|quinzenal|quinzena)\b/.test(lower)) {
+                  freq = "quinzenal";
+                } else if (/\b(semanal|toda\s+semana|por\s+semana)\b/.test(lower)) {
+                  freq = "semanal";
+                }
+
+                const contaAlvo = encontrarContaPorTexto(texto, contas[0]);
+                const dataInicio = extrairDataDeTexto(texto);
+                const qtdMatch = lower.match(/(\d{1,2})\s*(?:ocorrencias|vezes|meses|semanas)/);
+                const qtd = qtdMatch ? Number(qtdMatch[1]) : freq === "semanal" ? 8 : 6;
+
+                const resSal = await registrarSalarioRecorrenteDados({
+                  titulo: "Salário",
+                  valor: valorSal,
+                  frequencia: freq,
+                  dataInicioStr: dataInicio,
+                  conta: contaAlvo,
+                  ocorrencias: qtd,
+                });
+
+                if (!resSal.ok) {
+                  responderIA(`❌ ${resSal.erro}`);
+                  return;
+                }
+
+                responderIA(
+                  `💼 Salário recorrente cadastrado!\n• Valor: ${moeda(valorSal)}\n• Frequência: ${labelFrequenciaSalario(freq)}\n• Conta: ${contaAlvo.name}\n• Próxima data: ${formatarData(resSal.novoPlano.proximaData)}${
+                    resSal.creditadosAgora > 0
+                      ? `\n• Creditado agora: ${resSal.creditadosAgora}x (saldo: ${moeda(resSal.saldoAtualizado)})`
+                      : ""
+                  }`
+                );
+                return;
+              }
+
+              // =========================================================================
+              // 2. PERGUNTA QUANTO FALTA PARA PAGAR PARCELA / FINANCIAMENTO / CONTA
               // =========================================================================
               const ehPerguntaQuantoFaltaPagar =
                 /(?:quanto\s+falta|falta\s+quanto|da\s+pra\s+pagar|consigo\s+pagar|tenho\s+dinheiro\s+pra\s+pagar|saldo\s+pra\s+pagar|quanto\s+preciso)/.test(
@@ -2374,7 +2658,6 @@
                   .split(/\s+/)
                   .filter((w) => w.length > 2 && !palavrasIgnorar.has(w));
 
-                // Verifica primeiro em contas a pagar / recorrentes / financiamentos
                 let pendentesCorrespondentes = pendentes;
                 if (termosBusca.length > 0) {
                   const filtradas = pendentes.filter((b) => {
@@ -2386,11 +2669,10 @@
                   }
                 }
 
-                // Verifica se perguntou especificamente sobre fatura de cartão
                 if (lower.includes("fatura") || lower.includes("cartao")) {
                   const faturasAbertas = faturas.filter((f) => f.status !== "paid");
                   if (!faturasAbertas.length) {
-                    responderIA("✅ Você não possui faturas de cartão em aberto no momento!");
+                    responderIA("✅ Você não possui faturas de cartão em aberto.");
                     return;
                   }
                   const faturaAlvo = faturasAbertas[0];
@@ -2400,15 +2682,13 @@
                   );
                   const falta = Math.max(0, valorFatura - saldoAtual);
                   const sobra = Math.max(0, saldoAtual - valorFatura);
-                  const nomeCard = nomeCartaoPorId(faturaAlvo.card_id);
-
                   const statusTexto =
                     falta > 0
-                      ? `⚠️ Faltam ${moeda(falta)} para completar o valor da fatura.`
-                      : `✅ Você já tem o valor completo! Após pagar, ainda sobram ${moeda(sobra)}.`;
+                      ? `⚠️ Faltam ${moeda(falta)} para completar a fatura.`
+                      : `✅ Você cobre a fatura e ainda sobram ${moeda(sobra)}.`;
 
                   responderIA(
-                    `💳 Análise da Fatura (${nomeCard}):\n• Valor da fatura: ${moeda(valorFatura)} (Venc. ${formatarData(faturaAlvo.due_date)})\n• Seu saldo total disponível: ${moeda(saldoAtual)}\n\n${statusTexto}`
+                    `💳 Fatura (${nomeCartaoPorId(faturaAlvo.card_id)}): ${moeda(valorFatura)} (Venc. ${formatarData(faturaAlvo.due_date)})\n• Seu saldo total: ${moeda(saldoAtual)}\n\n${statusTexto}`
                   );
                   return;
                 }
@@ -2435,45 +2715,38 @@
                   const faltaConsolidado = Math.max(0, valorProxima - saldoAtual);
                   const sobraConsolidado = Math.max(0, saldoAtual - valorProxima);
 
-                  let comparacaoSaldo = "";
-                  if (faltaConsolidado > 0) {
-                    comparacaoSaldo = `⚠️ Faltam ${moeda(faltaConsolidado)} para pagar essa parcela (considerando seu saldo total de ${moeda(saldoAtual)}).`;
-                  } else {
-                    comparacaoSaldo = `✅ Você já tem dinheiro suficiente! Pagando essa parcela de ${moeda(valorProxima)}, ainda sobram ${moeda(sobraConsolidado)} no seu saldo total.`;
-                  }
+                  const comparacaoSaldo =
+                    faltaConsolidado > 0
+                      ? `⚠️ Faltam ${moeda(faltaConsolidado)} para pagar essa parcela (seu saldo total é ${moeda(saldoAtual)}).`
+                      : `✅ Você já cobre essa parcela! Sobram ${moeda(sobraConsolidado)} no seu saldo total.`;
 
-                  let detalheConta = "";
-                  if (contaVinculada && contas.length > 1) {
-                    const faltaNaConta = Math.max(0, valorProxima - saldoContaVinculada);
-                    detalheConta = `\n• Saldo na conta ${contaVinculada.name}: ${moeda(saldoContaVinculada)}${
-                      faltaNaConta > 0
-                        ? ` (faltam ${moeda(faltaNaConta)} nessa conta)`
-                        : " (cobre a parcela)"
-                    }`;
-                  }
+                  const detalheConta =
+                    contaVinculada && contas.length > 1
+                      ? `\n• Saldo em ${contaVinculada.name}: ${moeda(saldoContaVinculada)}`
+                      : "";
 
-                  let detalheQuitacaoTotal = "";
-                  if (todasDoMesmoGrupo.length > 1) {
-                    detalheQuitacaoTotal = `\n\n📌 Resumo completo de "${nomeBase}":\n• Parcelas restantes: ${todasDoMesmoGrupo.length}x\n• Total para quitar tudo: ${moeda(somaTotalGrupo)}`;
-                  }
+                  const detalheGrupo =
+                    todasDoMesmoGrupo.length > 1
+                      ? `\n• Restante de "${nomeBase}": ${todasDoMesmoGrupo.length}x (${moeda(somaTotalGrupo)})`
+                      : "";
 
                   responderIA(
-                    `📊 Análise: ${proxima.description}\n• Valor da próxima parcela: ${moeda(valorProxima)} (Venc. ${formatarData(proxima.due_date)})\n• Seu saldo total atual: ${moeda(saldoAtual)}${detalheConta}\n\n${comparacaoSaldo}${detalheQuitacaoTotal}`
+                    `📊 ${proxima.description}\n• Valor da parcela: ${moeda(valorProxima)} (Venc. ${formatarData(proxima.due_date)})\n• Seu saldo atual: ${moeda(saldoAtual)}${detalheConta}\n\n${comparacaoSaldo}${detalheGrupo}`
                   );
                   return;
                 }
 
                 responderIA(
-                  `✅ Não encontrei nenhuma conta ou parcela pendente com esse nome!\nSeu saldo total atual é ${moeda(saldoAtual)}.`
+                  `✅ Nenhuma conta ou parcela pendente encontrada com esse nome.\nSeu saldo total atual é ${moeda(saldoAtual)}.`
                 );
                 return;
               }
 
               // =========================================================================
-              // 2. DESFAZER ÚLTIMO LANÇAMENTO
+              // 3. DESFAZER ÚLTIMO LANÇAMENTO
               // =========================================================================
               if (/\b(desfazer|estornar|apagar\s+ultim|cancelar\s+ultim)\b/.test(lower)) {
-                if (lower.includes("entrada") || lower.includes("recebimento")) {
+                if (lower.includes("entrada") || lower.includes("recebimento") || lower.includes("salario")) {
                   if (!entradas.length) {
                     responderIA("⚠️ Não há nenhuma entrada para desfazer.");
                     return;
@@ -2482,7 +2755,7 @@
                   const ok = await desfazerEntrada(ultima, true);
                   responderIA(
                     ok
-                      ? `↩️ Última entrada desfeita: "${ultima.description}" (${moeda(ultima.amount)}). Saldo estornado!`
+                      ? `↩️ Entrada desfeita: "${ultima.description}" (${moeda(ultima.amount)}).`
                       : "❌ Não foi possível desfazer a entrada."
                   );
                   return;
@@ -2496,14 +2769,14 @@
                 const ok = await desfazerDespesa(ultimaSaida, true);
                 responderIA(
                   ok
-                    ? `↩️ Última saída desfeita: "${ultimaSaida.description}" (${moeda(ultimaSaida.amount)}). Valor devolvido para a conta!`
+                    ? `↩️ Saída desfeita: "${ultimaSaida.description}" (${moeda(ultimaSaida.amount)}).`
                     : "❌ Não foi possível desfazer a saída."
                 );
                 return;
               }
 
               // =========================================================================
-              // 3. CRIAR NOVA CONTA BANCÁRIA / CARTEIRA / POUPANÇA
+              // 4. CRIAR NOVA CONTA
               // =========================================================================
               const ehCriarConta =
                 /\b(criar|abrir|adicionar|cadastrar|nova)\b/.test(lower) &&
@@ -2541,7 +2814,7 @@
 
                 if (!nomeNovo) {
                   responderIA(
-                    "⚠️ Qual o nome da conta que você quer abrir?\nExemplo: \"Abrir conta Mercado Pago com saldo 150\"."
+                    "⚠️ Qual o nome da conta?\nExemplo: \"Abrir conta Nubank com saldo 200\"."
                   );
                   return;
                 }
@@ -2560,19 +2833,13 @@
 
                 await carregarContas();
                 responderIA(
-                  `✅ Conta criada com sucesso!\n• Nome: ${capitalizar(nomeNovo)}\n• Tipo: ${
-                    tipoNovo === "cash"
-                      ? "Dinheiro em espécie"
-                      : tipoNovo === "poupanca"
-                      ? "Poupança"
-                      : "Conta corrente"
-                  }\n• Saldo inicial: ${moeda(saldoInicialNum)}`
+                  `✅ Conta "${capitalizar(nomeNovo)}" criada com saldo inicial de ${moeda(saldoInicialNum)}.`
                 );
                 return;
               }
 
               // =========================================================================
-              // 4. CRIAR CARTÃO DE CRÉDITO
+              // 5. CRIAR CARTÃO DE CRÉDITO
               // =========================================================================
               const ehCriarCartao =
                 /\b(criar|adicionar|cadastrar|novo)\b/.test(lower) &&
@@ -2626,15 +2893,13 @@
 
                 await carregarCartoes(userId);
                 responderIA(
-                  `💳 Cartão cadastrado!\n• Cartão: ${capitalizar(nomeNovoCartao)}\n• Limite: ${moeda(limiteNum)}\n• Fechamento dia ${
-                    fechMatch ? fechMatch[1] : 5
-                  } • Vencimento dia ${vencMatch ? vencMatch[1] : 12}`
+                  `💳 Cartão "${capitalizar(nomeNovoCartao)}" criado com limite de ${moeda(limiteNum)}.`
                 );
                 return;
               }
 
               // =========================================================================
-              // 5. CRIAR PARCELAMENTO / FINANCIAMENTO / CONTA RECORRENTE / CONTA A PAGAR
+              // 6. CRIAR PARCELAMENTO / FINANCIAMENTO / CONTA RECORRENTE / A PAGAR
               // =========================================================================
               const ehCriarBillOuParcelamento =
                 /\b(criar|adicionar|cadastrar|agendar|lancar|gerar|novo|nova)\b/.test(lower) &&
@@ -2644,7 +2909,7 @@
 
               if (ehCriarBillOuParcelamento) {
                 if (!contas.length) {
-                  responderIA("⚠️ Cadastre uma conta primeiro antes de criar contas a pagar ou parcelamentos.");
+                  responderIA("⚠️ Cadastre uma conta primeiro.");
                   return;
                 }
 
@@ -2658,7 +2923,6 @@
                   /(?:comecando\s+na|parcela\s+inicial|a\s+partir\s+da)\s*(?:parcela\s*)?(\d{1,3})/
                 );
 
-                // Extrai valor mensal (evita confundir quantidade de parcelas com valor)
                 const textoSemParcelas = texto
                   .replace(/\d{1,3}\s*(?:x|parcelas|meses)/gi, "")
                   .replace(
@@ -2671,7 +2935,7 @@
                 const valorMensal = extrairValorNumerico(textoSemParcelas);
                 if (!(valorMensal > 0)) {
                   responderIA(
-                    "⚠️ Não identifiquei o valor mensal.\nExemplo: \"Criar parcelamento Moto 48x de 838,81 começando na parcela 10 dia 02/12\"."
+                    "⚠️ Não identifiquei o valor.\nExemplo: \"Criar parcelamento Moto 48x de 838,81 começando na parcela 10 dia 02/12\"."
                   );
                   return;
                 }
@@ -2755,15 +3019,15 @@
                 responderIA(
                   `✅ ${
                     registros.length > 1
-                      ? `${registros.length} parcelas/lançamentos criados`
-                      : "Conta agendada com sucesso"
-                  }!\n• Descrição: ${descFinal}\n• Valor mensal: ${moeda(valorMensal)}\n• 1º Vencimento: ${formatarData(dataVencStr)}\n• Conta vinculada: ${contaAlvo.name}`
+                      ? `${registros.length} parcelas criadas`
+                      : "Conta agendada"
+                  }: ${descFinal} (${moeda(valorMensal)} • 1º venc. ${formatarData(dataVencStr)}).`
                 );
                 return;
               }
 
               // =========================================================================
-              // 6. CRIAR META OU ADICIONAR VALOR À META
+              // 7. META
               // =========================================================================
               if (/\bmeta\b/.test(lower) && /\b(criar|nova|adicionar|guardar|depositar|colocar)\b/.test(lower)) {
                 const valorNum = extrairValorNumerico(texto);
@@ -2774,7 +3038,7 @@
                   atualizarMeta(metaAlvo.id, valorNum);
                   const novoAtual = Number(metaAlvo.atual || 0) + valorNum;
                   responderIA(
-                    `🎯 Valor adicionado à meta "${metaAlvo.titulo}"!\n• Adicionado: ${moeda(valorNum)}\n• Progresso: ${moeda(novoAtual)} de ${moeda(metaAlvo.alvo)}`
+                    `🎯 Guardado ${moeda(valorNum)} em "${metaAlvo.titulo}" (${moeda(novoAtual)} / ${moeda(metaAlvo.alvo)}).`
                   );
                   return;
                 }
@@ -2791,15 +3055,13 @@
                     { id: Date.now(), titulo: tituloFinal, alvo: valorNum, atual: 0 },
                     ...prev,
                   ]);
-                  responderIA(
-                    `🎯 Meta criada!\n• Objetivo: ${tituloFinal}\n• Valor alvo: ${moeda(valorNum)}`
-                  );
+                  responderIA(`🎯 Meta "${tituloFinal}" criada com objetivo de ${moeda(valorNum)}.`);
                   return;
                 }
               }
 
               // =========================================================================
-              // 7. TRANSFERÊNCIA ENTRE CONTAS
+              // 8. TRANSFERÊNCIA ENTRE CONTAS
               // =========================================================================
               const ehTransferencia =
                 /\b(transferir|transfere|transferencia|passar|mover|mandar)\b/.test(lower) &&
@@ -2808,16 +3070,12 @@
               if (ehTransferencia) {
                 const valorTransfNum = extrairValorNumerico(texto);
                 if (!(valorTransfNum > 0)) {
-                  responderIA(
-                    "⚠️ Não identifiquei o valor da transferência.\nExemplo: \"Transferir 50 da conta Nubank para dinheiro\"."
-                  );
+                  responderIA("⚠️ Informe o valor da transferência. Ex: \"Transferir 50 do Nubank para dinheiro\".");
                   return;
                 }
 
                 if (contas.length < 2) {
-                  responderIA(
-                    "⚠️ Você precisa ter pelo menos 2 contas cadastradas para transferir dinheiro entre elas."
-                  );
+                  responderIA("⚠️ Cadastre pelo menos 2 contas para transferir entre elas.");
                   return;
                 }
 
@@ -2835,18 +3093,13 @@
 
                 if (!origem || !destino) {
                   const partesPara = lower.split(/\b(?:para|pra|pro)\b/);
-                  if (!origem && partesPara[0]) {
-                    origem = localizarConta(partesPara[0]);
-                  }
-                  if (!destino && partesPara[1]) {
-                    destino = localizarConta(partesPara[1], origem);
-                  }
+                  if (!origem && partesPara[0]) origem = localizarConta(partesPara[0]);
+                  if (!destino && partesPara[1]) destino = localizarConta(partesPara[1], origem);
                 }
 
                 if (!origem || !destino) {
-                  const nomesDisponiveis = contas.map((c) => `• ${c.name}`).join("\n");
                   responderIA(
-                    `⚠️ Não consegui identificar claramente a conta de origem e/ou destino.\n\nContas disponíveis:\n${nomesDisponiveis}\n\nExemplo: "Transferir ${valorTransfNum} da conta ${contas[0].name} para ${contas[1].name}".`
+                    `⚠️ Não identifiquei origem/destino. Contas: ${contas.map((c) => c.name).join(", ")}.`
                   );
                   return;
                 }
@@ -2855,7 +3108,7 @@
                   origem,
                   destino,
                   valorTransfNum,
-                  `Transferência via OR IA: ${origem.name} → ${destino.name}`
+                  `Transferência: ${origem.name} → ${destino.name}`
                 );
 
                 if (!resultadoTransf.ok) {
@@ -2864,26 +3117,24 @@
                 }
 
                 responderIA(
-                  `✅ Transferência realizada!\n• Valor: ${moeda(valorTransfNum)}\n• De: ${origem.name} (saldo: ${moeda(resultadoTransf.novoSaldoOrigem)})\n• Para: ${destino.name} (saldo: ${moeda(resultadoTransf.novoSaldoDestino)})`
+                  `✅ Transferido ${moeda(valorTransfNum)} de ${origem.name} (${moeda(resultadoTransf.novoSaldoOrigem)}) para ${destino.name} (${moeda(resultadoTransf.novoSaldoDestino)}).`
                 );
                 return;
               }
 
               // =========================================================================
-              // 8. PAGAR CONTA A PAGAR / PARCELA DO FINANCIAMENTO / FATURA DE CARTÃO
+              // 9. PAGAR CONTA / PARCELA / FATURA
               // =========================================================================
               const ehComandoPagarContaExistente =
                 /^(?:pagar|quitar|baixar|paguei\s+a\s+conta|paguei\s+o\s+financiamento|paguei\s+a\s+parcela|paguei\s+a\s+fatura)\b/.test(
                   lower
                 ) ||
-                (/\bpagar\b/.test(lower) &&
-                  !/\bpagar\s+(?:r\$\s*)?\d/.test(lower));
+                (/\bpagar\b/.test(lower) && !/\bpagar\s+(?:r\$\s*)?\d/.test(lower));
 
               if (ehComandoPagarContaExistente) {
                 const descontoMatch = lower.match(/desconto\s+(?:de\s+)?(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)/);
                 const descontoNum = descontoMatch ? Number(descontoMatch[1].replace(",", ".")) : 0;
 
-                // Pagamento de fatura de cartão
                 if (lower.includes("fatura")) {
                   const faturasAbertas = faturas.filter((f) => f.status !== "paid");
                   if (!faturasAbertas.length) {
@@ -2940,12 +3191,11 @@
                   await carregarParcelas();
 
                   responderIA(
-                    `✅ Fatura do cartão ${nomeCartaoPorId(faturaAlvo.card_id)} paga!\n• Valor pago: ${moeda(restante)}\n• Conta debitada: ${contaPagadora.name} (novo saldo: ${moeda(novoSaldo)})`
+                    `✅ Fatura de ${nomeCartaoPorId(faturaAlvo.card_id)} paga (${moeda(restante)}) em ${contaPagadora.name}. Saldo: ${moeda(novoSaldo)}.`
                   );
                   return;
                 }
 
-                // Pagamento de conta pendente / parcela
                 const palavrasIgnorar = new Set([
                   "pagar",
                   "paguei",
@@ -2981,18 +3231,12 @@
                   }) || (termos.length === 0 ? pendentes[0] : null);
 
                 if (!billAlvo) {
-                  responderIA(
-                    "⚠️ Não encontrei nenhuma conta pendente com esse nome para pagar."
-                  );
+                  responderIA("⚠️ Não encontrei nenhuma conta pendente com esse nome.");
                   return;
                 }
 
                 const contaOverride = localizarConta(texto);
-                const resPag = await executarPagamentoBillDados(
-                  billAlvo,
-                  descontoNum,
-                  contaOverride
-                );
+                const resPag = await executarPagamentoBillDados(billAlvo, descontoNum, contaOverride);
 
                 if (!resPag.ok) {
                   responderIA(`❌ ${resPag.erro}`);
@@ -3000,15 +3244,13 @@
                 }
 
                 responderIA(
-                  `✅ Pagamento confirmado!\n• Conta/Parcela: ${billAlvo.description}\n• Valor pago: ${moeda(resPag.valorFinal)}${
-                    resPag.desconto > 0 ? ` (desconto de ${moeda(resPag.desconto)})` : ""
-                  }\n• Debitado de: ${resPag.contaNome} (novo saldo: ${moeda(resPag.novoSaldo)})`
+                  `✅ Pago "${billAlvo.description}" (${moeda(resPag.valorFinal)}) em ${resPag.contaNome}. Saldo: ${moeda(resPag.novoSaldo)}.`
                 );
                 return;
               }
 
               // =========================================================================
-              // 9. COMPRA NO CARTÃO DE CRÉDITO (ex: "Comprei celular 1200 em 10x no Nubank")
+              // 10. COMPRA NO CARTÃO
               // =========================================================================
               const ehCompraCartao =
                 /\b(comprei|gastei|passar|passei|lancar)\b/.test(lower) &&
@@ -3045,7 +3287,7 @@
                     valor: valorCompraNum,
                     dataStr: hojeStr,
                     totalParcelas: qtdParcelas,
-                    observacao: "Lançado via OR IA",
+                    observacao: "OR IA",
                   });
 
                   if (!resCompra.ok) {
@@ -3054,14 +3296,14 @@
                   }
 
                   responderIA(
-                    `💳 Compra lançada no cartão ${cartaoAlvo.name}!\n• Descrição: ${descFinal}\n• Valor total: ${moeda(valorCompraNum)} (${qtdParcelas}x de ${moeda(resCompra.valorParcela)})`
+                    `💳 "${descFinal}" (${moeda(valorCompraNum)} em ${qtdParcelas}x de ${moeda(resCompra.valorParcela)}) lançado no ${cartaoAlvo.name}.`
                   );
                   return;
                 }
               }
 
               // =========================================================================
-              // 10. SAÍDA / GASTO À VISTA (ex: "Gastei R$ 12 pneu em dinheiro")
+              // 11. SAÍDA / ENTRADA PONTUAL
               // =========================================================================
               const matchSaida = texto.match(
                 /(?:gastei|gasto|paguei|sa[ií]da|comprei)(?:\s+(?:um|uma|o|a))?\s+(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)(?:\s+(.+))?/i
@@ -3071,9 +3313,7 @@
                 const valorNum = Number(String(matchSaida[1]).replace(",", "."));
                 if (valorNum > 0) {
                   if (!contas.length) {
-                    responderIA(
-                      "⚠️ Cadastre uma conta primeiro (ex: \"Criar conta Dinheiro em espécie\") para registrar saídas."
-                    );
+                    responderIA("⚠️ Cadastre uma conta primeiro.");
                     return;
                   }
 
@@ -3104,16 +3344,13 @@
                     await carregarDespesas();
 
                     responderIA(
-                      `✅ Saída registrada!\n• Descrição: ${descricaoFinal}\n• Valor: ${moeda(valorNum)}\n• Conta: ${contaAlvo.name}\n• Novo saldo: ${moeda(novoSaldo)}`
+                      `✅ Saída "${descricaoFinal}" (${moeda(valorNum)}) registrada em ${contaAlvo.name}. Saldo: ${moeda(novoSaldo)}.`
                     );
                     return;
                   }
                 }
               }
 
-              // =========================================================================
-              // 11. ENTRADA / RECEBIMENTO (ex: "Recebi 1500 salário no Nubank")
-              // =========================================================================
               const matchEntrada = texto.match(
                 /(?:recebi|ganhei|entrada|entrou|depositei)(?:\s+(?:um|uma|o|a))?\s+(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)(?:\s+(.+))?/i
               );
@@ -3122,9 +3359,7 @@
                 const valorNum = Number(String(matchEntrada[1]).replace(",", "."));
                 if (valorNum > 0) {
                   if (!contas.length) {
-                    responderIA(
-                      "⚠️ Cadastre uma conta primeiro para registrar entradas."
-                    );
+                    responderIA("⚠️ Cadastre uma conta primeiro.");
                     return;
                   }
 
@@ -3155,7 +3390,7 @@
                     await carregarEntradas();
 
                     responderIA(
-                      `✅ Entrada registrada!\n• Descrição: ${descricaoFinal}\n• Valor: ${moeda(valorNum)}\n• Conta: ${contaAlvo.name}\n• Novo saldo: ${moeda(novoSaldo)}`
+                      `✅ Entrada "${descricaoFinal}" (${moeda(valorNum)}) registrada em ${contaAlvo.name}. Saldo: ${moeda(novoSaldo)}.`
                     );
                     return;
                   }
@@ -3163,24 +3398,16 @@
               }
 
               // =========================================================================
-              // 12. CONSULTAS E DIAGNÓSTICOS GERAIS
+              // 12. CONSULTAS E DIAGNÓSTICO
               // =========================================================================
               let resposta = "";
 
-              if (
-                lower.includes("saldo") ||
-                lower.includes("quanto eu tenho") ||
-                lower.includes("contas")
-              ) {
+              if (lower.includes("saldo") || lower.includes("quanto eu tenho") || lower.includes("contas")) {
                 const listaContas = contas.length
                   ? contas.map((c) => `• ${c.name}: ${moeda(c.balance)}`).join("\n")
-                  : "• Nenhuma conta cadastrada ainda.";
-                resposta = `📊 Seu saldo consolidado atual é ${moeda(saldoAtual)}.\n\nPor conta:\n${listaContas}`;
-              } else if (
-                lower.includes("cartao") ||
-                lower.includes("fatura") ||
-                lower.includes("limite")
-              ) {
+                  : "• Nenhuma conta cadastrada.";
+                resposta = `📊 Saldo consolidado: ${moeda(saldoAtual)}\n\n${listaContas}`;
+              } else if (lower.includes("cartao") || lower.includes("fatura") || lower.includes("limite")) {
                 const abertas = faturas.filter((f) => f.status !== "paid");
                 const totalFaturasAbertas = abertas.reduce(
                   (acc, f) =>
@@ -3189,19 +3416,15 @@
                 );
                 const listaCartoes = cartoes.length
                   ? cartoes
-                      .map(
-                        (c) =>
-                          `• ${c.name}: Disp. ${moeda(c.available_limit)} de ${moeda(c.credit_limit)} (Vence dia ${c.due_day || "-"})`
-                      )
+                      .map((c) => `• ${c.name}: Disp. ${moeda(c.available_limit)} / ${moeda(c.credit_limit)}`)
                       .join("\n")
                   : "• Nenhum cartão cadastrado.";
-                resposta = `💳 Cartões e Faturas:\n• Limite total: ${moeda(limiteTotal)}\n• Limite disponível: ${moeda(limiteDisp)}\n• Faturas em aberto: ${moeda(totalFaturasAbertas)}\n\n${listaCartoes}`;
+                resposta = `💳 Limite disponível: ${moeda(limiteDisp)} de ${moeda(limiteTotal)} • Faturas abertas: ${moeda(totalFaturasAbertas)}\n\n${listaCartoes}`;
               } else if (
                 lower.includes("pagar") ||
                 lower.includes("vencimento") ||
                 lower.includes("recorrente") ||
                 lower.includes("parcela") ||
-                lower.includes("divida") ||
                 lower.includes("financiamento")
               ) {
                 const pendentesMes = pendentes.filter((b) =>
@@ -3210,62 +3433,22 @@
                 const totalMes = pendentesMes.reduce((acc, b) => acc + Number(b.amount || 0), 0);
                 const proximas = pendentes
                   .slice(0, 5)
-                  .map(
-                    (b) =>
-                      `• ${b.description}: ${moeda(b.amount)} (Venc. ${formatarData(b.due_date)})`
-                  )
+                  .map((b) => `• ${b.description}: ${moeda(b.amount)} (${formatarData(b.due_date)})`)
                   .join("\n");
 
-                resposta = `📅 Contas a Pagar e Recorrentes:\n• Seu saldo atual: ${moeda(saldoAtual)}\n• Pendentes em ${formatarMesAno(mesAtual)}: ${moeda(totalMes)} (${pendentesMes.length})\n• Total geral pendente: ${moeda(totalPendentes)} (${pendentes.length})\n\nPróximos vencimentos:\n${proximas || "• Nenhuma conta pendente!"}`;
-              } else if (lower.includes("meta") || lower.includes("objetivo")) {
-                if (!metas.length) {
-                  resposta = "🎯 Você ainda não cadastrou metas. Diga: \"Criar meta Moto de 15000\".";
-                } else {
-                  const resumoMetas = metas
-                    .map((m) => {
-                      const pct = m.alvo > 0 ? Math.min(100, (m.atual / m.alvo) * 100) : 0;
-                      const falta = Math.max(0, Number(m.alvo || 0) - Number(m.atual || 0));
-                      return `• ${m.titulo}: ${moeda(m.atual)} / ${moeda(m.alvo)} (${pct.toFixed(1)}%) — faltam ${moeda(falta)}`;
-                    })
-                    .join("\n");
-                  resposta = `🎯 Suas metas:\n${resumoMetas}`;
-                }
-              } else if (
-                lower.includes("gasto") ||
-                lower.includes("saida") ||
-                lower.includes("maior")
-              ) {
-                if (!despesas.length) {
-                  resposta = "📉 Você ainda não possui saídas registradas.";
-                } else {
-                  const ordenadas = [...despesas].sort(
-                    (a, b) => Number(b.amount || 0) - Number(a.amount || 0)
-                  );
-                  const top3 = ordenadas
-                    .slice(0, 3)
-                    .map(
-                      (d, i) =>
-                        `${i + 1}. ${d.description}: ${moeda(d.amount)} (${formatarData(d.expense_date)})`
-                    )
-                    .join("\n");
-                  resposta = `📉 Total de saídas: ${moeda(saiTotal)} (${despesas.length} lançamentos).\n\nMaiores gastos:\n${top3}`;
-                }
+                resposta = `📅 Saldo: ${moeda(saldoAtual)} • Mês (${formatarMesAno(mesAtual)}): ${moeda(totalMes)} • Geral: ${moeda(totalPendentes)}\n\n${proximas || "• Nada pendente."}`;
               } else {
-                const fluxo = entTotal - saiTotal;
                 const pendentesMes = pendentes.filter((b) =>
                   String(b.due_date || "").startsWith(mesAtual)
                 );
                 const totalMes = pendentesMes.reduce((acc, b) => acc + Number(b.amount || 0), 0);
                 const sobraMes = saldoAtual - totalMes;
-                let dica = "";
 
-                if (sobraMes < 0) {
-                  dica = `⚠️ Atenção: para quitar as contas deste mês (${moeda(totalMes)}), faltam ${moeda(Math.abs(sobraMes))} além do seu saldo atual (${moeda(saldoAtual)}).`;
-                } else {
-                  dica = `✅ Seu saldo atual (${moeda(saldoAtual)}) cobre todas as contas deste mês (${moeda(totalMes)}) e ainda sobram ${moeda(sobraMes)}.`;
-                }
-
-                resposta = `🤖 Diagnóstico OR IA:\n\n• Saldo atual: ${moeda(saldoAtual)}\n• Entradas: ${moeda(entTotal)}\n• Saídas: ${moeda(saiTotal)}\n• Balanço: ${moeda(fluxo)}\n• Contas de ${formatarMesAno(mesAtual)}: ${moeda(totalMes)}\n• Total geral pendente: ${moeda(totalPendentes)}\n• Limite disponível: ${moeda(limiteDisp)}\n\n${dica}`;
+                resposta = `🤖 Resumo OR IA\n\n• Saldo atual: ${moeda(saldoAtual)}\n• Entradas: ${moeda(entTotal)} • Saídas: ${moeda(saiTotal)}\n• Pendente no mês: ${moeda(totalMes)}\n• ${
+                  sobraMes < 0
+                    ? `Faltam ${moeda(Math.abs(sobraMes))} para cobrir o mês.`
+                    : `Sobra estimada no mês: ${moeda(sobraMes)}.`
+                }`;
               }
 
               responderIA(resposta);
@@ -3505,6 +3688,8 @@
               localStorage.removeItem("orfinance_metas");
               setTransferencias([]);
               localStorage.removeItem(`orfinance_transfers_${userId}`);
+              setSalariosRecorrentes([]);
+              localStorage.removeItem(`orfinance_salaries_${userId}`);
 
               await Promise.all([
                 carregarContas(),
@@ -4165,6 +4350,16 @@
             0
           );
 
+          const mesAtual = new Date().toISOString().slice(0, 7);
+          const pendentesMesAtual = contasPagar.filter(
+            (c) => c.status !== "paid" && String(c.due_date || "").startsWith(mesAtual)
+          );
+          const totalPendentesMes = pendentesMesAtual.reduce(
+            (acc, c) => acc + Number(c.amount || 0),
+            0
+          );
+          const saldoLivreMes = saldoTotal - totalPendentesMes;
+
           const contasAvulsas = contasPagar.filter((c) => !c.recurring);
           const contasRecorrentes = contasPagar.filter((c) => c.recurring);
 
@@ -4339,18 +4534,18 @@
                               style={{
                                 display: "flex",
                                 justifyContent: "space-between",
-                                borderTop: "1px solid #222",
+                                borderTop: "1px solid #222228",
                                 paddingTop: 8,
                                 fontSize: 14,
                               }}
                             >
-                              <span>Valor final a pagar:</span>
+                              <span>Valor final:</span>
                               <strong>{moeda(valorFinalModal)}</strong>
                             </div>
                           </div>
 
                           <div className="field">
-                            <label>DESCONTO POR PAGAMENTO ANTECIPADO (R$) — OPCIONAL</label>
+                            <label>DESCONTO POR ANTECIPAÇÃO (R$) — OPCIONAL</label>
                             <input
                               type="number"
                               step="0.01"
@@ -4398,7 +4593,7 @@
                       >
                         <span className="eyebrow">NOVA MOVIMENTAÇÃO</span>
                         <h3>O que deseja registrar?</h3>
-                        <p>Escolha o tipo de lançamento financeiro.</p>
+                        <p>Escolha uma ação rápida.</p>
                         <div className="modal-options">
                           <button
                             type="button"
@@ -4409,7 +4604,7 @@
                             }}
                           >
                             <span style={{ color: "#4ade80", fontSize: 18 }}>+</span>
-                            <span>Entrada</span>
+                            <span>Entrada / Salário</span>
                           </button>
                           <button
                             type="button"
@@ -4469,25 +4664,23 @@
                             type="button"
                             onClick={() => setMostrarManual((prev) => !prev)}
                           >
-                            📖 {mostrarManual ? "Ocultar manual de uso" : "Manual de uso"}
+                            📖 {mostrarManual ? "Ocultar manual" : "Manual de uso"}
                           </button>
                         </div>
 
                         {mostrarManual && (
                           <div className="settings-section">
                             <div className="manual-box">
-                              <div><strong>1. OR IA Completa + Voz:</strong> Crie contas, registre gastos, entradas, transferências, parcelamentos, pague contas e pergunte quanto falta para quitar parcelas.</div>
-                              <div><strong>2. Desfazer operações:</strong> Diga "desfazer último gasto" na OR IA ou clique em <em>Desfazer</em> nas listas.</div>
-                              <div><strong>3. Contas e Dinheiro em espécie:</strong> Cadastre bancos, carteiras ou crie uma conta <em>Dinheiro em espécie</em>.</div>
-                              <div><strong>4. Contas a pagar e Contas recorrentes:</strong> Cadastre contas fixas ou parcelamentos/financiamentos.</div>
-                              <div><strong>5. Cartões, Metas e Relatórios:</strong> Acompanhe faturas, parcelas, objetivos e balanço geral.</div>
+                              <div><strong>1. Salário recorrente:</strong> Cadastre na aba <em>Entradas</em> ou peça para a <em>OR IA</em> (todo mês, toda semana ou de 15 em 15 dias).</div>
+                              <div><strong>2. OR IA + Voz:</strong> Pergunte quanto falta para pagar parcelas, crie contas, transfira saldo ou pague contas.</div>
+                              <div><strong>3. Desfazer:</strong> Estorne entradas ou saídas com um clique ou via IA.</div>
                             </div>
                           </div>
                         )}
 
                         <form onSubmit={alterarSenhaUsuario} className="settings-section">
                           <div className="field" style={{ marginBottom: 10 }}>
-                            <label>ALTERAR SENHA (NOVA SENHA)</label>
+                            <label>NOVA SENHA</label>
                             <input
                               type="password"
                               minLength={6}
@@ -4512,7 +4705,7 @@
                             style={{ width: "100%" }}
                             disabled={alterandoSenha}
                           >
-                            {alterandoSenha ? "Salvando senha..." : "Alterar senha"}
+                            {alterandoSenha ? "Salvando..." : "Alterar senha"}
                           </button>
                         </form>
 
@@ -4524,7 +4717,7 @@
                             disabled={resetandoConta}
                             onClick={resetarContaUsuario}
                           >
-                            {resetandoConta ? "Resetando conta..." : "Resetar conta (apagar dados)"}
+                            {resetandoConta ? "Resetando..." : "Resetar conta"}
                           </button>
                           <button
                             type="button"
@@ -4557,6 +4750,10 @@
                           <div>
                             <span>SALDO CONSOLIDADO</span>
                             <strong>{exibirValor(saldoTotal)}</strong>
+                            <div className="hero-sub">
+                              Saldo livre após contas de {formatarMesAno(mesAtual)}:{" "}
+                              <strong>{exibirValor(saldoLivreMes)}</strong>
+                            </div>
                           </div>
                           <div className="hero-actions">
                             <button
@@ -4564,7 +4761,7 @@
                               className="primary-button"
                               onClick={() => setModalMovimentacoes(true)}
                             >
-                              Movimentações
+                              + Movimentar
                             </button>
                             <button
                               type="button"
@@ -4576,16 +4773,9 @@
                             <button
                               type="button"
                               className="secondary-button"
-                              onClick={() => setActive("Transferências")}
-                            >
-                              Transferir
-                            </button>
-                            <button
-                              type="button"
-                              className="secondary-button"
                               onClick={() => setActive("Contas")}
                             >
-                              Gerenciar contas
+                              Contas
                             </button>
                           </div>
                         </div>
@@ -4602,9 +4792,9 @@
                             <small>{despesas.length} lançamentos</small>
                           </div>
                           <div className="stat-card">
-                            <span>CONTAS A PAGAR / RECORRENTES</span>
-                            <strong>{contasPagar.filter((item) => item.status !== "paid").length}</strong>
-                            <small>lançamentos pendentes</small>
+                            <span>PENDENTES NO MÊS</span>
+                            <strong>{exibirValor(totalPendentesMes)}</strong>
+                            <small>{pendentesMesAtual.length} vencimento(s)</small>
                           </div>
                         </div>
 
@@ -4612,7 +4802,7 @@
                           <div className="panel">
                             <div className="panel-title">
                               <div>
-                                <span>RESUMO</span>
+                                <span>AGENDA</span>
                                 <h2>Próximos vencimentos</h2>
                               </div>
                             </div>
@@ -4626,17 +4816,16 @@
                               <div className="list">
                                 {contasPagar
                                   .filter((c) => c.status !== "paid")
-                                  .slice(0, 6)
+                                  .slice(0, 5)
                                   .map((c) => (
                                     <div key={c.id} className="list-item">
                                       <div>
                                         <strong>{c.description}</strong>
                                         <small>
-                                          Vencimento: {formatarData(c.due_date)} •{" "}
-                                          {nomeContaPorId(c.account_id)}
+                                          {formatarData(c.due_date)} • {nomeContaPorId(c.account_id)}
                                         </small>
                                       </div>
-                                      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                                      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                                         <strong>{exibirValor(c.amount)}</strong>
                                         <button
                                           type="button"
@@ -4656,27 +4845,21 @@
                             <div className="panel-title">
                               <div>
                                 <span>ATALHOS</span>
-                                <h2>Ações rápidas</h2>
+                                <h2>Acesso rápido</h2>
                               </div>
                             </div>
                             <div className="quick-actions">
-                              <button type="button" onClick={() => setActive("OR IA")}>
-                                ✦ Conversar com a OR IA
-                              </button>
-                              <button type="button" onClick={() => setModalMovimentacoes(true)}>
-                                ⇄ Movimentações (Entrada / Saída)
+                              <button type="button" onClick={() => setActive("Entradas")}>
+                                + Cadastrar salário recorrente
                               </button>
                               <button type="button" onClick={() => setActive("Transferências")}>
                                 ⇄ Transferir entre contas
                               </button>
-                              <button type="button" onClick={criarContaDinheiroEspecie}>
-                                💵 Criar conta Dinheiro em espécie
-                              </button>
                               <button type="button" onClick={() => setActive("Contas recorrentes")}>
-                                + Nova conta recorrente
+                                + Parcelamentos e contas fixas
                               </button>
                               <button type="button" onClick={() => setActive("Cartões")}>
-                                + Lançar compra no cartão
+                                + Cartões e faturas
                               </button>
                             </div>
                           </div>
@@ -4688,8 +4871,8 @@
                       <div className="panel">
                         <div className="panel-title">
                           <div>
-                            <span>INTELIGÊNCIA FINANCEIRA + VOZ</span>
-                            <h2>Assistente OR IA</h2>
+                            <span>ASSISTENTE INTELIGENTE + VOZ</span>
+                            <h2>OR IA</h2>
                           </div>
                           <button
                             type="button"
@@ -4699,12 +4882,12 @@
                                 {
                                   id: Date.now(),
                                   autor: "ia",
-                                  texto: "Histórico limpo! Fale no microfone (🎤) ou digite seu comando.",
+                                  texto: "Conversa limpa. Fale no microfone (🎤) ou digite o que precisa.",
                                 },
                               ])
                             }
                           >
-                            Limpar conversa
+                            Limpar
                           </button>
                         </div>
 
@@ -4714,35 +4897,28 @@
                             className="ia-chip"
                             onClick={() => processarComandoIA("Quanto falta pra mim pagar o financiamento")}
                           >
-                            🏍️ Quanto falta p/ financiamento?
-                          </button>
-                          <button
-                            type="button"
-                            className="ia-chip"
-                            onClick={() => processarComandoIA("Fazer diagnóstico financeiro completo")}
-                          >
-                            📊 Diagnóstico completo
+                            Quanto falta p/ financiamento?
                           </button>
                           <button
                             type="button"
                             className="ia-chip"
                             onClick={() => processarComandoIA("Qual meu saldo por conta?")}
                           >
-                            💰 Ver saldos
+                            Ver saldos
+                          </button>
+                          <button
+                            type="button"
+                            className="ia-chip"
+                            onClick={() => processarComandoIA("Fazer diagnóstico financeiro completo")}
+                          >
+                            Diagnóstico
                           </button>
                           <button
                             type="button"
                             className="ia-chip"
                             onClick={() => processarComandoIA("Quais contas e parcelas tenho a pagar?")}
                           >
-                            📅 Contas e parcelas
-                          </button>
-                          <button
-                            type="button"
-                            className="ia-chip"
-                            onClick={() => processarComandoIA("Resumo dos cartões e faturas")}
-                          >
-                            💳 Cartões e faturas
+                            Próximas contas
                           </button>
                         </div>
 
@@ -4769,7 +4945,7 @@
                             placeholder={
                               ouvindoVoz
                                 ? "Ouvindo você falar..."
-                                : "Peça qualquer coisa: abrir conta, pagar parcela, transferir, quanto falta..."
+                                : "Ex: Quanto falta pro financiamento, salário de 1200 de 15 em 15 dias..."
                             }
                             value={perguntaIA}
                             onChange={(e) => setPerguntaIA(e.target.value)}
@@ -4779,7 +4955,7 @@
                             type="button"
                             className={`mic-button ${ouvindoVoz ? "listening" : ""}`}
                             onClick={alternarVozIA}
-                            title={ouvindoVoz ? "Parar gravação de voz" : "Falar com a OR IA"}
+                            title={ouvindoVoz ? "Parar gravação" : "Falar com a OR IA"}
                             disabled={processandoIA}
                           >
                             {ouvindoVoz ? "⏹" : "🎤"}
@@ -4808,7 +4984,7 @@
                               className="secondary-button"
                               onClick={criarContaDinheiroEspecie}
                             >
-                              + Conta Dinheiro em espécie
+                              + Dinheiro em espécie
                             </button>
                           </div>
                           <form className="form-grid" onSubmit={criarConta}>
@@ -4816,13 +4992,13 @@
                               <label>NOME DA CONTA</label>
                               <input
                                 required
-                                placeholder="Ex: Nubank, Dinheiro em espécie..."
+                                placeholder="Ex: Nubank, Mercado Pago..."
                                 value={nomeConta}
                                 onChange={(e) => setNomeConta(e.target.value)}
                               />
                             </div>
                             <div className="field">
-                              <label>TIPO DE CONTA</label>
+                              <label>TIPO</label>
                               <select
                                 value={tipoConta}
                                 onChange={(e) => {
@@ -4857,7 +5033,7 @@
                         <div className="panel">
                           <div className="panel-title">
                             <div>
-                              <span>LISTAGEM</span>
+                              <span>CONTAS</span>
                               <h2>Minhas contas ({contas.length})</h2>
                             </div>
                           </div>
@@ -4888,7 +5064,7 @@
                         <div className="panel">
                           <div className="panel-title">
                             <div>
-                              <span>LANÇAMENTO</span>
+                              <span>LANÇAMENTO PONTUAL</span>
                               <h2>Registrar entrada</h2>
                             </div>
                           </div>
@@ -4897,7 +5073,7 @@
                               <label>DESCRIÇÃO</label>
                               <input
                                 required
-                                placeholder="Ex: Salário, Vendas..."
+                                placeholder="Ex: Venda, Freelance, Extra..."
                                 value={descricaoEntrada}
                                 onChange={(e) => setDescricaoEntrada(e.target.value)}
                               />
@@ -4914,7 +5090,7 @@
                               />
                             </div>
                             <div className="field">
-                              <label>CONTA DE DESTINO</label>
+                              <label>CONTA</label>
                               <select
                                 required
                                 value={contaEntrada}
@@ -4937,6 +5113,116 @@
                         <div className="panel">
                           <div className="panel-title">
                             <div>
+                              <span>RECORRÊNCIA</span>
+                              <h2>Salário recorrente</h2>
+                            </div>
+                          </div>
+                          <form className="form-grid" onSubmit={salvarSalarioRecorrente}>
+                            <div className="field">
+                              <label>RÓTULO</label>
+                              <input
+                                required
+                                placeholder="Ex: Salário, Quinzena..."
+                                value={tituloSalario}
+                                onChange={(e) => setTituloSalario(e.target.value)}
+                              />
+                            </div>
+                            <div className="field">
+                              <label>VALOR (R$)</label>
+                              <input
+                                type="number"
+                                step="0.01"
+                                required
+                                placeholder="0.00"
+                                value={valorSalario}
+                                onChange={(e) => setValorSalario(e.target.value)}
+                              />
+                            </div>
+                            <div className="field">
+                              <label>FREQUÊNCIA</label>
+                              <select
+                                value={frequenciaSalario}
+                                onChange={(e) => setFrequenciaSalario(e.target.value)}
+                              >
+                                <option value="mensal">Todo mês</option>
+                                <option value="quinzenal">De 15 em 15 dias</option>
+                                <option value="semanal">Toda semana</option>
+                              </select>
+                            </div>
+                            <div className="field">
+                              <label>DATA BASE / INÍCIO</label>
+                              <input
+                                type="date"
+                                required
+                                value={dataInicioSalario}
+                                onChange={(e) => setDataInicioSalario(e.target.value)}
+                              />
+                            </div>
+                            <div className="field">
+                              <label>CONTA DE DESTINO</label>
+                              <select
+                                required
+                                value={contaSalarioIdx}
+                                onChange={(e) => setContaSalarioIdx(e.target.value)}
+                              >
+                                <option value="">Selecione...</option>
+                                {contas.map((c, idx) => (
+                                  <option key={c.id ?? idx} value={idx}>
+                                    {c.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <div className="field">
+                              <label>QUANTIDADE DE CICLOS</label>
+                              <input
+                                type="number"
+                                min="1"
+                                max="36"
+                                required
+                                value={ocorrenciasSalario}
+                                onChange={(e) => setOcorrenciasSalario(e.target.value)}
+                              />
+                            </div>
+                            <button type="submit" className="primary-button">
+                              Cadastrar salário
+                            </button>
+                          </form>
+
+                          {salariosRecorrentes.length > 0 && (
+                            <div className="list" style={{ marginTop: 16 }}>
+                              {salariosRecorrentes.map((s) => (
+                                <div key={s.id} className="list-item">
+                                  <div>
+                                    <strong>
+                                      {s.titulo} • {labelFrequenciaSalario(s.frequencia)}
+                                    </strong>
+                                    <small>
+                                      {s.account_name} • Início: {formatarData(s.dataInicio)} •{" "}
+                                      {s.ocorrencias} ciclo(s)
+                                    </small>
+                                  </div>
+                                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                                    <strong style={{ color: "#4ade80" }}>
+                                      + {exibirValor(s.valor)}
+                                    </strong>
+                                    <button
+                                      type="button"
+                                      className="secondary-button"
+                                      onClick={() => removerSalarioRecorrente(s.id)}
+                                    >
+                                      Remover
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="panel">
+                          <div className="panel-title">
+                            <div>
                               <span>HISTÓRICO</span>
                               <h2>Entradas ({entradas.length})</h2>
                             </div>
@@ -4951,7 +5237,7 @@
                                     {nomeContaPorId(item.account_id)}
                                   </small>
                                 </div>
-                                <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                                   <strong style={{ color: "#4ade80" }}>
                                     + {exibirValor(item.amount)}
                                   </strong>
@@ -4987,7 +5273,7 @@
                               <label>DESCRIÇÃO</label>
                               <input
                                 required
-                                placeholder="Ex: Mercado, Combustível, Pneu..."
+                                placeholder="Ex: Mercado, Combustível..."
                                 value={descricaoDespesa}
                                 onChange={(e) => setDescricaoDespesa(e.target.value)}
                               />
@@ -5041,7 +5327,7 @@
                                     {nomeContaPorId(item.account_id)}
                                   </small>
                                 </div>
-                                <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                                   <strong style={{ color: "#f87171" }}>
                                     - {exibirValor(item.amount)}
                                   </strong>
@@ -5074,7 +5360,7 @@
                           </div>
                           <form className="form-grid" onSubmit={realizarTransferencia}>
                             <div className="field">
-                              <label>CONTA DE ORIGEM (SAI)</label>
+                              <label>CONTA DE ORIGEM</label>
                               <select
                                 required
                                 value={contaOrigemTransf}
@@ -5089,7 +5375,7 @@
                               </select>
                             </div>
                             <div className="field">
-                              <label>CONTA DE DESTINO (ENTRA)</label>
+                              <label>CONTA DE DESTINO</label>
                               <select
                                 required
                                 value={contaDestinoTransf}
@@ -5117,7 +5403,7 @@
                             <div className="field">
                               <label>DESCRIÇÃO</label>
                               <input
-                                placeholder="Ex: Saque em espécie, PIX..."
+                                placeholder="Opcional"
                                 value={descricaoTransf}
                                 onChange={(e) => setDescricaoTransf(e.target.value)}
                               />
@@ -5138,7 +5424,7 @@
                           {transferencias.length === 0 ? (
                             <div className="empty">
                               <h3>Nenhuma transferência registrada</h3>
-                              <p>Use o formulário acima para mover saldo entre suas contas.</p>
+                              <p>Mova saldo entre suas contas acima.</p>
                             </div>
                           ) : (
                             <div className="list">
@@ -5174,7 +5460,7 @@
                               <label>DESCRIÇÃO</label>
                               <input
                                 required
-                                placeholder="Ex: Energia, Água, Boleto..."
+                                placeholder="Ex: Energia, Boleto..."
                                 value={descricaoContaPagar}
                                 onChange={(e) => setDescricaoContaPagar(e.target.value)}
                               />
@@ -5237,7 +5523,7 @@
                                     {nomeContaPorId(c.account_id)}
                                   </small>
                                 </div>
-                                <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                                   <strong>{exibirValor(c.amount)}</strong>
                                   <span
                                     className={`badge ${
@@ -5268,7 +5554,7 @@
                         <div className="panel">
                           <div className="panel-title">
                             <div>
-                              <span>INTERNET, PARCELAMENTOS E FINANCIAMENTOS</span>
+                              <span>CONTAS FIXAS E PARCELAMENTOS</span>
                               <h2>
                                 {recorrenteEditando
                                   ? "Editar conta recorrente"
@@ -5281,7 +5567,7 @@
                               <label>DESCRIÇÃO</label>
                               <input
                                 required
-                                placeholder="Ex: Internet, Financiamento da moto..."
+                                placeholder="Ex: Internet, Financiamento..."
                                 value={descricaoRecorrente}
                                 onChange={(e) => setDescricaoRecorrente(e.target.value)}
                               />
@@ -5329,12 +5615,12 @@
                             {!recorrenteEditando && (
                               <>
                                 <div className="field">
-                                  <label>TIPO DE RECORRÊNCIA</label>
+                                  <label>TIPO</label>
                                   <select
                                     value={tipoRecorrencia}
                                     onChange={(e) => setTipoRecorrencia(e.target.value)}
                                   >
-                                    <option value="fixa">Conta fixa mensal (Internet, Aluguel...)</option>
+                                    <option value="fixa">Conta fixa mensal</option>
                                     <option value="parcelamento">Parcelamento / Financiamento</option>
                                   </select>
                                 </div>
@@ -5342,7 +5628,7 @@
                                 {tipoRecorrencia === "parcelamento" ? (
                                   <>
                                     <div className="field">
-                                      <label>TOTAL DE PARCELAS DO FINANCIAMENTO</label>
+                                      <label>TOTAL DE PARCELAS</label>
                                       <input
                                         type="number"
                                         min="1"
@@ -5370,7 +5656,7 @@
                                   </>
                                 ) : (
                                   <div className="field">
-                                    <label>QUANTOS MESES PROJETAR</label>
+                                    <label>MESES PROJETADOS</label>
                                     <input
                                       type="number"
                                       min="1"
@@ -5388,7 +5674,7 @@
 
                             <div style={{ display: "flex", gap: 8 }}>
                               <button type="submit" className="primary-button">
-                                {recorrenteEditando ? "Salvar" : "Gerar lançamentos"}
+                                {recorrenteEditando ? "Salvar" : "Gerar"}
                               </button>
                               {recorrenteEditando && (
                                 <button
@@ -5406,9 +5692,9 @@
                         <div className="panel">
                           <div className="panel-title">
                             <div>
-                              <span>RESUMO POR CONTA / FINANCIAMENTO</span>
+                              <span>RESUMO</span>
                               <h2>
-                                Contas recorrentes ({gruposRecorrentes.length}) •{" "}
+                                Recorrentes ({gruposRecorrentes.length}) •{" "}
                                 {exibirValor(totalRecorrentesFiltradas)}
                               </h2>
                             </div>
@@ -5438,7 +5724,7 @@
                           {gruposRecorrentes.length === 0 ? (
                             <div className="empty">
                               <h3>Nenhuma conta recorrente neste filtro</h3>
-                              <p>Cadastre contas fixas, parcelamentos ou financiamentos acima.</p>
+                              <p>Cadastre contas fixas ou parcelamentos acima.</p>
                             </div>
                           ) : (
                             <div className="list">
@@ -5451,7 +5737,7 @@
                                         <strong>{grupo.nomeBase}</strong>
                                         <small>
                                           {nomeContaPorId(grupo.accountId)} • {grupo.itens.length}{" "}
-                                          parcela(s)/lançamento(s) • {grupo.pendentes} pendente(s)
+                                          parcela(s) • {grupo.pendentes} pendente(s)
                                         </small>
                                       </div>
                                       <div
@@ -5468,14 +5754,14 @@
                                           className="secondary-button"
                                           onClick={() => alternarGrupoExpandido(grupo.chave)}
                                         >
-                                          {expandido ? "Ocultar parcelas" : "Ver parcelas"}
+                                          {expandido ? "Ocultar" : "Parcelas"}
                                         </button>
                                         <button
                                           type="button"
                                           className="danger-button"
                                           onClick={() => excluirSerieRecorrente(grupo)}
                                         >
-                                          Excluir série
+                                          Excluir
                                         </button>
                                       </div>
                                     </div>
@@ -5486,9 +5772,7 @@
                                           <div key={c.id} className="list-item">
                                             <div>
                                               <strong>{c.description}</strong>
-                                              <small>
-                                                Vencimento: {formatarData(c.due_date)}
-                                              </small>
+                                              <small>Vencimento: {formatarData(c.due_date)}</small>
                                             </div>
                                             <div
                                               style={{
@@ -5684,14 +5968,14 @@
                                         Editar
                                       </button>
                                     </div>
-                                    <small style={{ color: "#888" }}>
+                                    <small style={{ color: "#8b8b96" }}>
                                       {card.bank_name || "Banco"}{" "}
                                       {card.last_four_digits ? `•••• ${card.last_four_digits}` : ""}
                                     </small>
                                     <div className="progress-bar">
                                       <div className="progress-fill" style={{ width: `${pct}%` }} />
                                     </div>
-                                    <div style={{ fontSize: 12, color: "#aaa", display: "grid", gap: 4 }}>
+                                    <div style={{ fontSize: 12.5, color: "#b8b8c2", display: "grid", gap: 4 }}>
                                       <div>Disponível: <strong>{exibirValor(disp)}</strong></div>
                                       <div>Limite total: {exibirValor(limite)}</div>
                                       <div>
@@ -5816,7 +6100,7 @@
                                     {f.status !== "paid" && (
                                       <>
                                         <select
-                                          style={{ width: 170 }}
+                                          style={{ width: 165 }}
                                           value={contasFaturaSelecionadas[f.id] || ""}
                                           onChange={(e) =>
                                             setContasFaturaSelecionadas((prev) => ({
@@ -5825,7 +6109,7 @@
                                             }))
                                           }
                                         >
-                                          <option value="">Conta pagadora...</option>
+                                          <option value="">Conta...</option>
                                           {contas.map((c) => (
                                             <option key={c.id ?? c.uuid} value={c.id ?? c.uuid}>
                                               {c.name}
@@ -5880,7 +6164,7 @@
                                     {p.status !== "paid" && (
                                       <>
                                         <select
-                                          style={{ width: 170 }}
+                                          style={{ width: 165 }}
                                           value={contasParcelaSelecionadas[p.id] || ""}
                                           onChange={(e) =>
                                             setContasParcelaSelecionadas((prev) => ({
@@ -5889,7 +6173,7 @@
                                             }))
                                           }
                                         >
-                                          <option value="">Conta pagadora...</option>
+                                          <option value="">Conta...</option>
                                           {contas.map((c) => (
                                             <option key={c.id ?? c.uuid} value={c.id ?? c.uuid}>
                                               {c.name}
@@ -5901,7 +6185,7 @@
                                           className="secondary-button"
                                           onClick={() => pagarParcela(p)}
                                         >
-                                          Pagar parcela
+                                          Pagar
                                         </button>
                                       </>
                                     )}
@@ -5928,7 +6212,7 @@
                               <label>TÍTULO DA META</label>
                               <input
                                 required
-                                placeholder="Ex: Reserva de emergência, Moto..."
+                                placeholder="Ex: Reserva, Moto..."
                                 value={tituloMeta}
                                 onChange={(e) => setTituloMeta(e.target.value)}
                               />
@@ -6031,17 +6315,24 @@
                             </strong>
                           </div>
                           <div className="stat-card">
-                            <span>SALDO LÍQUIDO (ENTRADAS - SAÍDAS)</span>
+                            <span>SALDO LÍQUIDO</span>
                             <strong>{exibirValor(totalEntradas - totalSaidas)}</strong>
                           </div>
                         </div>
                         <div className="list" style={{ marginTop: 14 }}>
                           <div className="list-item">
                             <div>
-                              <strong>Total em contas bancárias</strong>
-                              <small>{contas.length} conta(s) cadastrada(s)</small>
+                              <strong>Total em contas</strong>
+                              <small>{contas.length} conta(s)</small>
                             </div>
                             <strong>{exibirValor(saldoTotal)}</strong>
+                          </div>
+                          <div className="list-item">
+                            <div>
+                              <strong>Saldo livre após contas do mês</strong>
+                              <small>Pendentes em {formatarMesAno(mesAtual)}: {moeda(totalPendentesMes)}</small>
+                            </div>
+                            <strong>{exibirValor(saldoLivreMes)}</strong>
                           </div>
                           <div className="list-item">
                             <div>
@@ -6051,21 +6342,6 @@
                             <strong>
                               {exibirValor(
                                 cartoes.reduce((acc, c) => acc + Number(c.credit_limit || 0), 0)
-                              )}
-                            </strong>
-                          </div>
-                          <div className="list-item">
-                            <div>
-                              <strong>Contas a pagar / recorrentes pendentes</strong>
-                              <small>
-                                {contasPagar.filter((c) => c.status !== "paid").length} item(ns)
-                              </small>
-                            </div>
-                            <strong>
-                              {exibirValor(
-                                contasPagar
-                                  .filter((c) => c.status !== "paid")
-                                  .reduce((acc, c) => acc + Number(c.amount || 0), 0)
                               )}
                             </strong>
                           </div>
