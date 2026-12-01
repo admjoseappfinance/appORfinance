@@ -337,12 +337,6 @@
         letter-spacing: -1.2px;
       }
 
-      .hero-sub {
-        margin-top: 8px;
-        font-size: 12.5px;
-        color: #9a9aa6;
-      }
-
       .hero-actions {
         display: flex;
         gap: 10px;
@@ -1136,7 +1130,7 @@
 
         if (isSecure && "serviceWorker" in navigator) {
           var swCode = [
-            "const CACHE_NAME = 'or-finance-pwa-v15';",
+            "const CACHE_NAME = 'or-finance-pwa-v16';",
             "self.addEventListener('install', (event) => {",
             "  self.skipWaiting();",
             "  event.waitUntil(caches.open(CACHE_NAME));",
@@ -1343,15 +1337,13 @@
           const reais = Math.floor(num);
           const centavos = Math.round((num - reais) * 100);
 
-          const parteReais =
-            reais === 1 ? "1 real" : `${reais} reais`;
+          const parteReais = reais === 1 ? "1 real" : `${reais} reais`;
 
           if (centavos === 0) {
             return parteReais;
           }
 
-          const parteCentavos =
-            centavos === 1 ? "1 centavo" : `${centavos} centavos`;
+          const parteCentavos = centavos === 1 ? "1 centavo" : `${centavos} centavos`;
 
           return `${parteReais} e ${parteCentavos}`;
         }
@@ -2934,9 +2926,7 @@
               const limiteTotal = cartoes.reduce((acc, c) => acc + Number(c.credit_limit || 0), 0);
               const limiteDisp = cartoes.reduce((acc, c) => acc + Number(c.available_limit || 0), 0);
 
-              // =========================================================================
-              // 1. CADASTRAR SALÁRIO RECORRENTE (MENSAL / SEMANAL / 15 EM 15 DIAS)
-              // =========================================================================
+              // 1. CADASTRAR SALÁRIO RECORRENTE
               const ehSalarioRecorrente =
                 /\bsalario\b/.test(lower) &&
                 /\b(cadastrar|criar|programar|recorrente|todo\s+mes|toda\s+semana|15\s+em\s+15|quinzenal|mensal|semanal)\b/.test(
@@ -3007,9 +2997,7 @@
                 return;
               }
 
-              // =========================================================================
               // 2. PERGUNTA QUANTO FALTA PARA PAGAR PARCELA / FINANCIAMENTO / CONTA
-              // =========================================================================
               const ehPerguntaQuantoFaltaPagar =
                 /(?:quanto\s+falta|falta\s+quanto|da\s+pra\s+pagar|consigo\s+pagar|tenho\s+dinheiro\s+pra\s+pagar|saldo\s+pra\s+pagar|quanto\s+preciso)/.test(
                   lower
@@ -3170,9 +3158,7 @@
                 return;
               }
 
-              // =========================================================================
               // 3. DESFAZER ÚLTIMO LANÇAMENTO
-              // =========================================================================
               if (/\b(desfazer|estornar|apagar\s+ultim|cancelar\s+ultim)\b/.test(lower)) {
                 if (lower.includes("entrada") || lower.includes("recebimento") || lower.includes("salario")) {
                   if (!entradas.length) {
@@ -3217,9 +3203,7 @@
                 return;
               }
 
-              // =========================================================================
               // 4. CRIAR NOVA CONTA
-              // =========================================================================
               const ehCriarConta =
                 /\b(criar|abrir|adicionar|cadastrar|nova)\b/.test(lower) &&
                 /\bconta\b/.test(lower) &&
@@ -3291,9 +3275,7 @@
                 return;
               }
 
-              // =========================================================================
               // 5. CRIAR CARTÃO DE CRÉDITO
-              // =========================================================================
               const ehCriarCartao =
                 /\b(criar|adicionar|cadastrar|novo)\b/.test(lower) &&
                 /\bcartao\b/.test(lower);
@@ -3362,9 +3344,7 @@
                 return;
               }
 
-              // =========================================================================
               // 6. CRIAR PARCELAMENTO / FINANCIAMENTO / CONTA RECORRENTE / A PAGAR
-              // =========================================================================
               const ehCriarBillOuParcelamento =
                 /\b(criar|adicionar|cadastrar|agendar|lancar|gerar|novo|nova)\b/.test(lower) &&
                 /\b(parcelamento|financiamento|recorrente|conta\s+a\s+pagar|boleto|conta\s+fixa)\b/.test(
@@ -3507,9 +3487,7 @@
                 return;
               }
 
-              // =========================================================================
               // 7. META
-              // =========================================================================
               if (/\bmeta\b/.test(lower) && /\b(criar|nova|adicionar|guardar|depositar|colocar)\b/.test(lower)) {
                 const valorNum = extrairValorNumerico(texto);
 
@@ -3548,9 +3526,7 @@
                 }
               }
 
-              // =========================================================================
               // 8. TRANSFERÊNCIA ENTRE CONTAS
-              // =========================================================================
               const ehTransferencia =
                 /\b(transferir|transfere|transferencia|passar|mover|mandar)\b/.test(lower) &&
                 (/\b(?:de|da|do)\b/.test(lower) || /\b(?:para|pra|pro)\b/.test(lower));
@@ -3627,9 +3603,7 @@
                 return;
               }
 
-              // =========================================================================
               // 9. PAGAR CONTA / PARCELA / FATURA
-              // =========================================================================
               const ehComandoPagarContaExistente =
                 /^(?:pagar|quitar|baixar|paguei\s+a\s+conta|paguei\s+o\s+financiamento|paguei\s+a\s+parcela|paguei\s+a\s+fatura)\b/.test(
                   lower
@@ -3774,9 +3748,7 @@
                 return;
               }
 
-              // =========================================================================
               // 10. COMPRA NO CARTÃO
-              // =========================================================================
               const ehCompraCartao =
                 /\b(comprei|gastei|passar|passei|lancar)\b/.test(lower) &&
                 (/\bcartao\b/.test(lower) ||
@@ -3834,9 +3806,7 @@
                 }
               }
 
-              // =========================================================================
               // 11. SAÍDA / ENTRADA PONTUAL
-              // =========================================================================
               const matchSaida = texto.match(
                 /(?:gastei|gasto|paguei|sa[ií]da|comprei)(?:\s+(?:um|uma|o|a))?\s+(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)(?:\s+(.+))?/i
               );
@@ -3943,9 +3913,7 @@
                 }
               }
 
-              // =========================================================================
               // 12. CONSULTAS E DIAGNÓSTICO
-              // =========================================================================
               let resposta = "";
               let falaCurta = "";
 
@@ -3992,17 +3960,17 @@
                   String(b.due_date || "").startsWith(mesAtual)
                 );
                 const totalMes = pendentesMes.reduce((acc, b) => acc + Number(b.amount || 0), 0);
-                const sobraMes = saldoAtual - totalMes;
+                const diferenca = saldoAtual - totalMes;
 
                 resposta = `🤖 Resumo OR IA\n\n• Saldo atual: ${moeda(saldoAtual)}\n• Entradas: ${moeda(entTotal)} • Saídas: ${moeda(saiTotal)}\n• Pendente no mês: ${moeda(totalMes)}\n• ${
-                  sobraMes < 0
-                    ? `Faltam ${moeda(Math.abs(sobraMes))} para cobrir o mês.`
-                    : `Sobra estimada no mês: ${moeda(sobraMes)}.`
+                  diferenca < 0
+                    ? `Faltam ${moeda(Math.abs(diferenca))} para cobrir o mês.`
+                    : `Diferença no mês: +${moeda(diferenca)}.`
                 }`;
                 falaCurta =
-                  sobraMes < 0
-                    ? `Você tem ${valorPorExtensoCurto(saldoAtual)} e faltam ${valorPorExtensoCurto(Math.abs(sobraMes))} no mês.`
-                    : `Você tem ${valorPorExtensoCurto(saldoAtual)} e sobram ${valorPorExtensoCurto(sobraMes)} no mês.`;
+                  diferenca < 0
+                    ? `Você tem ${valorPorExtensoCurto(saldoAtual)} e faltam ${valorPorExtensoCurto(Math.abs(diferenca))} no mês.`
+                    : `Você tem ${valorPorExtensoCurto(saldoAtual)} e sobram ${valorPorExtensoCurto(diferenca)} no mês.`;
               }
 
               responderIA(resposta, { falarResposta, falaCurta });
@@ -4914,7 +4882,6 @@
             (acc, c) => acc + Number(c.amount || 0),
             0
           );
-          const saldoLivreMes = saldoTotal - totalPendentesMes;
 
           const contasAvulsas = contasPagar.filter((c) => !c.recurring);
           const contasRecorrentes = contasPagar.filter((c) => c.recurring);
@@ -5306,10 +5273,6 @@
                           <div>
                             <span>SALDO CONSOLIDADO</span>
                             <strong>{exibirValor(saldoTotal)}</strong>
-                            <div className="hero-sub">
-                              Saldo livre após contas de {formatarMesAno(mesAtual)}:{" "}
-                              <strong>{exibirValor(saldoLivreMes)}</strong>
-                            </div>
                           </div>
                           <div className="hero-actions">
                             <button
@@ -6923,10 +6886,10 @@
                           </div>
                           <div className="list-item">
                             <div>
-                              <strong>Saldo livre após contas do mês</strong>
-                              <small>Pendentes em {formatarMesAno(mesAtual)}: {moeda(totalPendentesMes)}</small>
+                              <strong>Pendentes em {formatarMesAno(mesAtual)}</strong>
+                              <small>{pendentesMesAtual.length} vencimento(s)</small>
                             </div>
-                            <strong>{exibirValor(saldoLivreMes)}</strong>
+                            <strong>{exibirValor(totalPendentesMes)}</strong>
                           </div>
                           <div className="list-item">
                             <div>
