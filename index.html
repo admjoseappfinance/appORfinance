@@ -305,7 +305,7 @@
       }
 
       .content {
-        padding: 32px 40px 96px;
+        padding: 32px 40px 104px;
         max-width: 1220px;
       }
 
@@ -418,6 +418,36 @@
         background: rgba(74, 222, 128, 0.12);
         color: #86efac;
         box-shadow: 0 0 20px rgba(74, 222, 128, 0.12);
+      }
+
+      .fab-voz-canto {
+        position: fixed;
+        right: 22px;
+        bottom: 22px;
+        z-index: 1550;
+        padding: 13px 17px;
+        border: 1px solid #2e2e38;
+        border-radius: 999px;
+        background: #131319;
+        color: #f4f4f6;
+        font-weight: 700;
+        font-size: 13px;
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .fab-voz-canto:hover {
+        border-color: #5a5a68;
+        background: #1a1a22;
+      }
+
+      .fab-voz-canto.active {
+        border-color: rgba(74, 222, 128, 0.55);
+        background: #0f1f16;
+        color: #86efac;
+        box-shadow: 0 10px 26px rgba(74, 222, 128, 0.18);
       }
 
       .jarvis-status-bar {
@@ -879,19 +909,19 @@
       .fab-ia {
         position: fixed;
         right: 22px;
-        bottom: 22px;
+        bottom: 78px;
         z-index: 1500;
-        padding: 12px 16px;
+        padding: 11px 15px;
         border: 1px solid #2b2b34;
         border-radius: 999px;
         background: #f4f4f6;
         color: #070708;
         font-weight: 700;
-        font-size: 13px;
+        font-size: 12.5px;
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
         display: flex;
         align-items: center;
-        gap: 7px;
+        gap: 6px;
       }
 
       @media (max-width: 800px) {
@@ -937,7 +967,7 @@
         }
 
         .content {
-          padding: 18px 16px 92px;
+          padding: 18px 16px 112px;
         }
 
         .hero {
@@ -962,10 +992,16 @@
           max-width: 93%;
         }
 
-        .fab-ia {
+        .fab-voz-canto {
           right: 16px;
           bottom: 16px;
-          padding: 12px 15px;
+          padding: 12px 16px;
+        }
+
+        .fab-ia {
+          right: 16px;
+          bottom: 70px;
+          padding: 10px 14px;
         }
       }
     </style>
@@ -1100,7 +1136,7 @@
 
         if (isSecure && "serviceWorker" in navigator) {
           var swCode = [
-            "const CACHE_NAME = 'or-finance-pwa-v14';",
+            "const CACHE_NAME = 'or-finance-pwa-v15';",
             "self.addEventListener('install', (event) => {",
             "  self.skipWaiting();",
             "  event.waitUntil(caches.open(CACHE_NAME));",
@@ -1302,18 +1338,68 @@
           return limpo.charAt(0).toUpperCase() + limpo.slice(1);
         }
 
+        function valorPorExtensoCurto(valor) {
+          const num = Math.max(0, Number(valor || 0));
+          const reais = Math.floor(num);
+          const centavos = Math.round((num - reais) * 100);
+
+          const parteReais =
+            reais === 1 ? "1 real" : `${reais} reais`;
+
+          if (centavos === 0) {
+            return parteReais;
+          }
+
+          const parteCentavos =
+            centavos === 1 ? "1 centavo" : `${centavos} centavos`;
+
+          return `${parteReais} e ${parteCentavos}`;
+        }
+
         function limparTextoParaFala(texto) {
           return String(texto || "")
             .replace(/R\$\s*(\d+),(\d{2})/g, (_, reais, centavos) => {
               const r = Number(reais);
               const c = Number(centavos);
-              if (c === 0) return `${r} reais`;
-              return `${r} reais e ${c} centavos`;
+              const pReais = r === 1 ? "1 real" : `${r} reais`;
+              if (c === 0) return pReais;
+              const pCent = c === 1 ? "1 centavo" : `${c} centavos`;
+              return `${pReais} e ${pCent}`;
             })
             .replace(/[*•✦🤖📊💳📅🎯💼✅⚠️❌↩️⇄💰🏍️]/g, " ")
             .replace(/\n+/g, ". ")
             .replace(/\s+/g, " ")
             .trim();
+        }
+
+        function escolherMelhorVozPtBr() {
+          if (!("speechSynthesis" in window)) return null;
+          const vozes = window.speechSynthesis.getVoices() || [];
+          const ptVozes = vozes.filter((v) =>
+            String(v.lang || "").toLowerCase().startsWith("pt")
+          );
+          if (!ptVozes.length) return null;
+
+          const rank = (voz) => {
+            const nome = String(voz.name || "").toLowerCase();
+            const isBr = String(voz.lang || "").toLowerCase().includes("br");
+            let score = isBr ? 10 : 5;
+            if (nome.includes("natural") || nome.includes("neural") || nome.includes("enhanced") || nome.includes("premium")) {
+              score += 30;
+            }
+            if (nome.includes("google")) {
+              score += 20;
+            }
+            if (nome.includes("microsoft") && (nome.includes("francisca") || nome.includes("antonio") || nome.includes("thalita"))) {
+              score += 18;
+            }
+            if (nome.includes("espeak")) {
+              score -= 25;
+            }
+            return score;
+          };
+
+          return ptVozes.sort((a, b) => rank(b) - rank(a))[0] || null;
         }
 
         function extrairDataDeTexto(texto) {
@@ -1509,7 +1595,7 @@
               id: 1,
               autor: "ia",
               texto:
-                "Olá! Eu sou a OR IA.\n\nToque em \"🎙️ Modo Voz\" acima para conversar comigo em tempo real até você desligar, ou digite um comando:\n• \"Quanto falta pra pagar o financiamento?\"\n• \"Cadastrar salário de 1800 todo mês dia 5\"\n• \"Gastei 25 lanche\" / \"Transferir 100 do Nubank para dinheiro\"",
+                "Olá! Eu sou a OR IA.\n\nToque em \"🎙️ Modo Voz\" no canto inferior direito para conversar comigo em tempo real até você desligar, ou digite um comando:\n• \"Quanto falta pra pagar o financiamento?\"\n• \"Cadastrar salário de 1800 todo mês dia 5\"\n• \"Gastei 25 lanche\" / \"Transferir 100 do Nubank para dinheiro\"",
             },
           ]);
           const [perguntaIA, setPerguntaIA] = useState("");
@@ -1622,6 +1708,12 @@
           }, [mensagensIA, active]);
 
           useEffect(() => {
+            if ("speechSynthesis" in window) {
+              window.speechSynthesis.getVoices();
+              window.speechSynthesis.onvoiceschanged = () => {
+                window.speechSynthesis.getVoices();
+              };
+            }
             return () => {
               modoJarvisRef.current = false;
               if (recognitionRef.current) {
@@ -2186,7 +2278,10 @@
               if (falarDespedida) {
                 const bye = new SpeechSynthesisUtterance("Modo voz encerrado.");
                 bye.lang = "pt-BR";
-                bye.rate = 1.08;
+                bye.rate = 1.02;
+                bye.pitch = 1.02;
+                const voz = escolherMelhorVozPtBr();
+                if (voz) bye.voice = voz;
                 window.speechSynthesis.speak(bye);
               }
             }
@@ -2239,7 +2334,7 @@
                     normFala
                   )
                 ) {
-                  responderIA("Modo voz encerrado.");
+                  responderIA("Modo voz encerrado.", { falaCurta: "Modo voz encerrado." });
                   encerrarModoJarvis(true);
                   return;
                 }
@@ -2270,7 +2365,6 @@
 
             recognition.onend = () => {
               setOuvindoVoz(false);
-              // Se no modo contínuo houve silêncio sem captura, reabre a escuta suavemente
               if (modoJarvisRef.current && !recebeuFala) {
                 setTimeout(() => {
                   if (modoJarvisRef.current) {
@@ -2304,7 +2398,7 @@
             setStatusJarvis("Iniciando...");
             ativarWakeLock();
 
-            falarTextoEReabrirEscuta("Estou ouvindo. Pode falar.", true);
+            falarTextoEReabrirEscuta("Pode falar.", true);
           }
 
           function falarTextoEReabrirEscuta(texto, continuarOuvindo) {
@@ -2326,14 +2420,10 @@
 
             const utterance = new SpeechSynthesisUtterance(textoFalado);
             utterance.lang = "pt-BR";
-            utterance.rate = 1.07;
-            utterance.pitch = 1.0;
+            utterance.rate = 1.02;
+            utterance.pitch = 1.02;
 
-            const vozes = window.speechSynthesis.getVoices();
-            const vozPt =
-              vozes.find((v) => v.lang.includes("pt-BR") && v.name.includes("Google")) ||
-              vozes.find((v) => v.lang.includes("pt-BR")) ||
-              vozes.find((v) => v.lang.startsWith("pt"));
+            const vozPt = escolherMelhorVozPtBr();
             if (vozPt) {
               utterance.voice = vozPt;
             }
@@ -2803,14 +2893,15 @@
             }
           }
 
-          function responderIA(texto, opcoes = {}) {
+          function responderIA(textoTela, opcoes = {}) {
             setMensagensIA((prev) => [
               ...prev,
-              { id: Date.now() + Math.random(), autor: "ia", texto },
+              { id: Date.now() + Math.random(), autor: "ia", texto: textoTela },
             ]);
 
             if (opcoes.falarResposta || modoJarvisRef.current) {
-              falarTextoEReabrirEscuta(texto, modoJarvisRef.current);
+              const textoParaFalar = opcoes.falaCurta || textoTela;
+              falarTextoEReabrirEscuta(textoParaFalar, modoJarvisRef.current);
             }
           }
 
@@ -2856,6 +2947,7 @@
                 if (!contas.length) {
                   responderIA("⚠️ Cadastre uma conta primeiro antes de programar um salário.", {
                     falarResposta,
+                    falaCurta: "Cadastre uma conta primeiro.",
                   });
                   return;
                 }
@@ -2864,7 +2956,10 @@
                 if (!(valorSal > 0)) {
                   responderIA(
                     "⚠️ Informe o valor do salário.\nExemplos:\n• \"Cadastrar salário de 1800 todo mês dia 5\"\n• \"Salário de 600 toda semana\"\n• \"Salário de 1200 de 15 em 15 dias\"",
-                    { falarResposta }
+                    {
+                      falarResposta,
+                      falaCurta: "Qual o valor do salário?",
+                    }
                   );
                   return;
                 }
@@ -2891,7 +2986,10 @@
                 });
 
                 if (!resSal.ok) {
-                  responderIA(`❌ ${resSal.erro}`, { falarResposta });
+                  responderIA(`❌ ${resSal.erro}`, {
+                    falarResposta,
+                    falaCurta: "Não consegui cadastrar o salário.",
+                  });
                   return;
                 }
 
@@ -2901,7 +2999,10 @@
                       ? `\n• Creditado agora: ${resSal.creditadosAgora}x (saldo: ${moeda(resSal.saldoAtualizado)})`
                       : ""
                   }`,
-                  { falarResposta }
+                  {
+                    falarResposta,
+                    falaCurta: `Salário de ${valorPorExtensoCurto(valorSal)} cadastrado.`,
+                  }
                 );
                 return;
               }
@@ -2976,6 +3077,7 @@
                   if (!faturasAbertas.length) {
                     responderIA("✅ Você não possui faturas de cartão em aberto.", {
                       falarResposta,
+                      falaCurta: `Você tem ${valorPorExtensoCurto(saldoAtual)} e nenhuma fatura aberta.`,
                     });
                     return;
                   }
@@ -2991,9 +3093,17 @@
                       ? `⚠️ Faltam ${moeda(falta)} para completar a fatura.`
                       : `✅ Você cobre a fatura e ainda sobram ${moeda(sobra)}.`;
 
+                  const falaCurtaFatura =
+                    falta > 0
+                      ? `Você tem ${valorPorExtensoCurto(saldoAtual)}, faltam ${valorPorExtensoCurto(falta)}.`
+                      : `Você tem ${valorPorExtensoCurto(saldoAtual)} e já cobre a fatura.`;
+
                   responderIA(
                     `💳 Fatura (${nomeCartaoPorId(faturaAlvo.card_id)}): ${moeda(valorFatura)} (Venc. ${formatarData(faturaAlvo.due_date)})\n• Seu saldo total: ${moeda(saldoAtual)}\n\n${statusTexto}`,
-                    { falarResposta }
+                    {
+                      falarResposta,
+                      falaCurta: falaCurtaFatura,
+                    }
                   );
                   return;
                 }
@@ -3025,6 +3135,11 @@
                       ? `⚠️ Faltam ${moeda(faltaConsolidado)} para pagar essa parcela (seu saldo total é ${moeda(saldoAtual)}).`
                       : `✅ Você já cobre essa parcela! Sobram ${moeda(sobraConsolidado)} no seu saldo total.`;
 
+                  const falaCurtaParcela =
+                    faltaConsolidado > 0
+                      ? `Você tem ${valorPorExtensoCurto(saldoAtual)}, faltam ${valorPorExtensoCurto(faltaConsolidado)}.`
+                      : `Você tem ${valorPorExtensoCurto(saldoAtual)} e já cobre a parcela.`;
+
                   const detalheConta =
                     contaVinculada && contas.length > 1
                       ? `\n• Saldo em ${contaVinculada.name}: ${moeda(saldoContaVinculada)}`
@@ -3037,14 +3152,20 @@
 
                   responderIA(
                     `📊 ${proxima.description}\n• Valor da parcela: ${moeda(valorProxima)} (Venc. ${formatarData(proxima.due_date)})\n• Seu saldo atual: ${moeda(saldoAtual)}${detalheConta}\n\n${comparacaoSaldo}${detalheGrupo}`,
-                    { falarResposta }
+                    {
+                      falarResposta,
+                      falaCurta: falaCurtaParcela,
+                    }
                   );
                   return;
                 }
 
                 responderIA(
                   `✅ Nenhuma conta ou parcela pendente encontrada com esse nome.\nSeu saldo total atual é ${moeda(saldoAtual)}.`,
-                  { falarResposta }
+                  {
+                    falarResposta,
+                    falaCurta: `Você tem ${valorPorExtensoCurto(saldoAtual)}. Nada pendente.`,
+                  }
                 );
                 return;
               }
@@ -3055,7 +3176,10 @@
               if (/\b(desfazer|estornar|apagar\s+ultim|cancelar\s+ultim)\b/.test(lower)) {
                 if (lower.includes("entrada") || lower.includes("recebimento") || lower.includes("salario")) {
                   if (!entradas.length) {
-                    responderIA("⚠️ Não há nenhuma entrada para desfazer.", { falarResposta });
+                    responderIA("⚠️ Não há nenhuma entrada para desfazer.", {
+                      falarResposta,
+                      falaCurta: "Sem entradas para desfazer.",
+                    });
                     return;
                   }
                   const ultima = entradas[0];
@@ -3064,13 +3188,19 @@
                     ok
                       ? `↩️ Entrada desfeita: "${ultima.description}" (${moeda(ultima.amount)}).`
                       : "❌ Não foi possível desfazer a entrada.",
-                    { falarResposta }
+                    {
+                      falarResposta,
+                      falaCurta: ok ? "Entrada desfeita." : "Não deu pra desfazer.",
+                    }
                   );
                   return;
                 }
 
                 if (!despesas.length) {
-                  responderIA("⚠️ Não há nenhuma saída para desfazer.", { falarResposta });
+                  responderIA("⚠️ Não há nenhuma saída para desfazer.", {
+                    falarResposta,
+                    falaCurta: "Sem saídas para desfazer.",
+                  });
                   return;
                 }
                 const ultimaSaida = despesas[0];
@@ -3079,7 +3209,10 @@
                   ok
                     ? `↩️ Saída desfeita: "${ultimaSaida.description}" (${moeda(ultimaSaida.amount)}).`
                     : "❌ Não foi possível desfazer a saída.",
-                  { falarResposta }
+                  {
+                    falarResposta,
+                    falaCurta: ok ? "Saída desfeita." : "Não deu pra desfazer.",
+                  }
                 );
                 return;
               }
@@ -3124,7 +3257,10 @@
                 if (!nomeNovo) {
                   responderIA(
                     "⚠️ Qual o nome da conta?\nExemplo: \"Abrir conta Nubank com saldo 200\".",
-                    { falarResposta }
+                    {
+                      falarResposta,
+                      falaCurta: "Qual o nome da conta?",
+                    }
                   );
                   return;
                 }
@@ -3137,14 +3273,20 @@
                 });
 
                 if (error) {
-                  responderIA(`❌ Erro ao criar conta: ${error.message}`, { falarResposta });
+                  responderIA(`❌ Erro ao criar conta: ${error.message}`, {
+                    falarResposta,
+                    falaCurta: "Erro ao criar conta.",
+                  });
                   return;
                 }
 
                 await carregarContas();
                 responderIA(
                   `✅ Conta "${capitalizar(nomeNovo)}" criada com saldo inicial de ${moeda(saldoInicialNum)}.`,
-                  { falarResposta }
+                  {
+                    falarResposta,
+                    falaCurta: `Conta ${capitalizar(nomeNovo)} criada.`,
+                  }
                 );
                 return;
               }
@@ -3180,7 +3322,10 @@
                 if (!nomeNovoCartao) {
                   responderIA(
                     "⚠️ Informe o nome e o limite do cartão.\nExemplo: \"Criar cartão Inter com limite 2500 fecha dia 5 vence dia 12\".",
-                    { falarResposta }
+                    {
+                      falarResposta,
+                      falaCurta: "Qual o nome e limite do cartão?",
+                    }
                   );
                   return;
                 }
@@ -3199,14 +3344,20 @@
                 });
 
                 if (error) {
-                  responderIA(`❌ Erro ao criar cartão: ${error.message}`, { falarResposta });
+                  responderIA(`❌ Erro ao criar cartão: ${error.message}`, {
+                    falarResposta,
+                    falaCurta: "Erro ao criar cartão.",
+                  });
                   return;
                 }
 
                 await carregarCartoes(userId);
                 responderIA(
                   `💳 Cartão "${capitalizar(nomeNovoCartao)}" criado com limite de ${moeda(limiteNum)}.`,
-                  { falarResposta }
+                  {
+                    falarResposta,
+                    falaCurta: `Cartão ${capitalizar(nomeNovoCartao)} criado.`,
+                  }
                 );
                 return;
               }
@@ -3222,7 +3373,10 @@
 
               if (ehCriarBillOuParcelamento) {
                 if (!contas.length) {
-                  responderIA("⚠️ Cadastre uma conta primeiro.", { falarResposta });
+                  responderIA("⚠️ Cadastre uma conta primeiro.", {
+                    falarResposta,
+                    falaCurta: "Cadastre uma conta primeiro.",
+                  });
                   return;
                 }
 
@@ -3249,7 +3403,10 @@
                 if (!(valorMensal > 0)) {
                   responderIA(
                     "⚠️ Não identifiquei o valor.\nExemplo: \"Criar parcelamento Moto 48x de 838,81 começando na parcela 10 dia 02/12\".",
-                    { falarResposta }
+                    {
+                      falarResposta,
+                      falaCurta: "Qual o valor da parcela?",
+                    }
                   );
                   return;
                 }
@@ -3325,7 +3482,10 @@
 
                 const { error } = await supabase.from("bills").insert(registros);
                 if (error) {
-                  responderIA(`❌ Erro ao salvar: ${error.message}`, { falarResposta });
+                  responderIA(`❌ Erro ao salvar: ${error.message}`, {
+                    falarResposta,
+                    falaCurta: "Erro ao salvar.",
+                  });
                   return;
                 }
 
@@ -3336,7 +3496,13 @@
                       ? `${registros.length} parcelas criadas`
                       : "Conta agendada"
                   }: ${descFinal} (${moeda(valorMensal)} • 1º venc. ${formatarData(dataVencStr)}).`,
-                  { falarResposta }
+                  {
+                    falarResposta,
+                    falaCurta:
+                      registros.length > 1
+                        ? `${registros.length} parcelas criadas.`
+                        : `Conta ${descFinal} agendada.`,
+                  }
                 );
                 return;
               }
@@ -3354,7 +3520,10 @@
                   const novoAtual = Number(metaAlvo.atual || 0) + valorNum;
                   responderIA(
                     `🎯 Guardado ${moeda(valorNum)} em "${metaAlvo.titulo}" (${moeda(novoAtual)} / ${moeda(metaAlvo.alvo)}).`,
-                    { falarResposta }
+                    {
+                      falarResposta,
+                      falaCurta: `Guardado ${valorPorExtensoCurto(valorNum)} na meta.`,
+                    }
                   );
                   return;
                 }
@@ -3373,6 +3542,7 @@
                   ]);
                   responderIA(`🎯 Meta "${tituloFinal}" criada com objetivo de ${moeda(valorNum)}.`, {
                     falarResposta,
+                    falaCurta: `Meta ${tituloFinal} criada.`,
                   });
                   return;
                 }
@@ -3390,6 +3560,7 @@
                 if (!(valorTransfNum > 0)) {
                   responderIA("⚠️ Informe o valor da transferência. Ex: \"Transferir 50 do Nubank para dinheiro\".", {
                     falarResposta,
+                    falaCurta: "Qual o valor da transferência?",
                   });
                   return;
                 }
@@ -3397,6 +3568,7 @@
                 if (contas.length < 2) {
                   responderIA("⚠️ Cadastre pelo menos 2 contas para transferir entre elas.", {
                     falarResposta,
+                    falaCurta: "Você precisa de pelo menos duas contas.",
                   });
                   return;
                 }
@@ -3422,7 +3594,10 @@
                 if (!origem || !destino) {
                   responderIA(
                     `⚠️ Não identifiquei origem/destino. Contas: ${contas.map((c) => c.name).join(", ")}.`,
-                    { falarResposta }
+                    {
+                      falarResposta,
+                      falaCurta: "Não entendi de qual conta para qual conta.",
+                    }
                   );
                   return;
                 }
@@ -3435,13 +3610,19 @@
                 );
 
                 if (!resultadoTransf.ok) {
-                  responderIA(`❌ ${resultadoTransf.erro}`, { falarResposta });
+                  responderIA(`❌ ${resultadoTransf.erro}`, {
+                    falarResposta,
+                    falaCurta: "Não consegui transferir.",
+                  });
                   return;
                 }
 
                 responderIA(
                   `✅ Transferido ${moeda(valorTransfNum)} de ${origem.name} (${moeda(resultadoTransf.novoSaldoOrigem)}) para ${destino.name} (${moeda(resultadoTransf.novoSaldoDestino)}).`,
-                  { falarResposta }
+                  {
+                    falarResposta,
+                    falaCurta: `Transferi ${valorPorExtensoCurto(valorTransfNum)} para ${destino.name}.`,
+                  }
                 );
                 return;
               }
@@ -3462,7 +3643,10 @@
                 if (lower.includes("fatura")) {
                   const faturasAbertas = faturas.filter((f) => f.status !== "paid");
                   if (!faturasAbertas.length) {
-                    responderIA("✅ Não há faturas em aberto para pagar.", { falarResposta });
+                    responderIA("✅ Não há faturas em aberto para pagar.", {
+                      falarResposta,
+                      falaCurta: "Nenhuma fatura em aberto.",
+                    });
                     return;
                   }
                   const cardAlvo = localizarCartao(texto, null);
@@ -3477,6 +3661,7 @@
                   if (!contaPagadora) {
                     responderIA("⚠️ Cadastre uma conta bancária para pagar a fatura.", {
                       falarResposta,
+                      falaCurta: "Cadastre uma conta primeiro.",
                     });
                     return;
                   }
@@ -3518,7 +3703,10 @@
 
                   responderIA(
                     `✅ Fatura de ${nomeCartaoPorId(faturaAlvo.card_id)} paga (${moeda(restante)}) em ${contaPagadora.name}. Saldo: ${moeda(novoSaldo)}.`,
-                    { falarResposta }
+                    {
+                      falarResposta,
+                      falaCurta: `Fatura paga. Saldo de ${valorPorExtensoCurto(novoSaldo)}.`,
+                    }
                   );
                   return;
                 }
@@ -3560,6 +3748,7 @@
                 if (!billAlvo) {
                   responderIA("⚠️ Não encontrei nenhuma conta pendente com esse nome.", {
                     falarResposta,
+                    falaCurta: "Não achei conta pendente com esse nome.",
                   });
                   return;
                 }
@@ -3568,13 +3757,19 @@
                 const resPag = await executarPagamentoBillDados(billAlvo, descontoNum, contaOverride);
 
                 if (!resPag.ok) {
-                  responderIA(`❌ ${resPag.erro}`, { falarResposta });
+                  responderIA(`❌ ${resPag.erro}`, {
+                    falarResposta,
+                    falaCurta: "Não consegui pagar.",
+                  });
                   return;
                 }
 
                 responderIA(
                   `✅ Pago "${billAlvo.description}" (${moeda(resPag.valorFinal)}) em ${resPag.contaNome}. Saldo: ${moeda(resPag.novoSaldo)}.`,
-                  { falarResposta }
+                  {
+                    falarResposta,
+                    falaCurta: `Pago. Saldo de ${valorPorExtensoCurto(resPag.novoSaldo)}.`,
+                  }
                 );
                 return;
               }
@@ -3621,13 +3816,19 @@
                   });
 
                   if (!resCompra.ok) {
-                    responderIA(`❌ ${resCompra.erro}`, { falarResposta });
+                    responderIA(`❌ ${resCompra.erro}`, {
+                      falarResposta,
+                      falaCurta: "Não deu pra lançar no cartão.",
+                    });
                     return;
                   }
 
                   responderIA(
                     `💳 "${descFinal}" (${moeda(valorCompraNum)} em ${qtdParcelas}x de ${moeda(resCompra.valorParcela)}) lançado no ${cartaoAlvo.name}.`,
-                    { falarResposta }
+                    {
+                      falarResposta,
+                      falaCurta: `Lancei ${valorPorExtensoCurto(valorCompraNum)} no ${cartaoAlvo.name}.`,
+                    }
                   );
                   return;
                 }
@@ -3644,7 +3845,10 @@
                 const valorNum = Number(String(matchSaida[1]).replace(",", "."));
                 if (valorNum > 0) {
                   if (!contas.length) {
-                    responderIA("⚠️ Cadastre uma conta primeiro.", { falarResposta });
+                    responderIA("⚠️ Cadastre uma conta primeiro.", {
+                      falarResposta,
+                      falaCurta: "Cadastre uma conta primeiro.",
+                    });
                     return;
                   }
 
@@ -3676,7 +3880,10 @@
 
                     responderIA(
                       `✅ Saída "${descricaoFinal}" (${moeda(valorNum)}) registrada em ${contaAlvo.name}. Saldo: ${moeda(novoSaldo)}.`,
-                      { falarResposta }
+                      {
+                        falarResposta,
+                        falaCurta: `Anotei ${valorPorExtensoCurto(valorNum)}. Sobrou ${valorPorExtensoCurto(novoSaldo)}.`,
+                      }
                     );
                     return;
                   }
@@ -3691,7 +3898,10 @@
                 const valorNum = Number(String(matchEntrada[1]).replace(",", "."));
                 if (valorNum > 0) {
                   if (!contas.length) {
-                    responderIA("⚠️ Cadastre uma conta primeiro.", { falarResposta });
+                    responderIA("⚠️ Cadastre uma conta primeiro.", {
+                      falarResposta,
+                      falaCurta: "Cadastre uma conta primeiro.",
+                    });
                     return;
                   }
 
@@ -3723,7 +3933,10 @@
 
                     responderIA(
                       `✅ Entrada "${descricaoFinal}" (${moeda(valorNum)}) registrada em ${contaAlvo.name}. Saldo: ${moeda(novoSaldo)}.`,
-                      { falarResposta }
+                      {
+                        falarResposta,
+                        falaCurta: `Anotei ${valorPorExtensoCurto(valorNum)}. Saldo de ${valorPorExtensoCurto(novoSaldo)}.`,
+                      }
                     );
                     return;
                   }
@@ -3734,12 +3947,14 @@
               // 12. CONSULTAS E DIAGNÓSTICO
               // =========================================================================
               let resposta = "";
+              let falaCurta = "";
 
               if (lower.includes("saldo") || lower.includes("quanto eu tenho") || lower.includes("contas")) {
                 const listaContas = contas.length
                   ? contas.map((c) => `• ${c.name}: ${moeda(c.balance)}`).join("\n")
                   : "• Nenhuma conta cadastrada.";
                 resposta = `📊 Saldo consolidado: ${moeda(saldoAtual)}\n\n${listaContas}`;
+                falaCurta = `Você tem ${valorPorExtensoCurto(saldoAtual)}.`;
               } else if (lower.includes("cartao") || lower.includes("fatura") || lower.includes("limite")) {
                 const abertas = faturas.filter((f) => f.status !== "paid");
                 const totalFaturasAbertas = abertas.reduce(
@@ -3753,6 +3968,7 @@
                       .join("\n")
                   : "• Nenhum cartão cadastrado.";
                 resposta = `💳 Limite disponível: ${moeda(limiteDisp)} de ${moeda(limiteTotal)} • Faturas abertas: ${moeda(totalFaturasAbertas)}\n\n${listaCartoes}`;
+                falaCurta = `Limite disponível de ${valorPorExtensoCurto(limiteDisp)}. Faturas em ${valorPorExtensoCurto(totalFaturasAbertas)}.`;
               } else if (
                 lower.includes("pagar") ||
                 lower.includes("vencimento") ||
@@ -3770,6 +3986,7 @@
                   .join("\n");
 
                 resposta = `📅 Saldo: ${moeda(saldoAtual)} • Mês (${formatarMesAno(mesAtual)}): ${moeda(totalMes)} • Geral: ${moeda(totalPendentes)}\n\n${proximas || "• Nada pendente."}`;
+                falaCurta = `Você tem ${valorPorExtensoCurto(saldoAtual)} e ${valorPorExtensoCurto(totalMes)} pendentes no mês.`;
               } else {
                 const pendentesMes = pendentes.filter((b) =>
                   String(b.due_date || "").startsWith(mesAtual)
@@ -3782,9 +3999,13 @@
                     ? `Faltam ${moeda(Math.abs(sobraMes))} para cobrir o mês.`
                     : `Sobra estimada no mês: ${moeda(sobraMes)}.`
                 }`;
+                falaCurta =
+                  sobraMes < 0
+                    ? `Você tem ${valorPorExtensoCurto(saldoAtual)} e faltam ${valorPorExtensoCurto(Math.abs(sobraMes))} no mês.`
+                    : `Você tem ${valorPorExtensoCurto(saldoAtual)} e sobram ${valorPorExtensoCurto(sobraMes)} no mês.`;
               }
 
-              responderIA(resposta, { falarResposta });
+              responderIA(resposta, { falarResposta, falaCurta });
             } finally {
               setProcessandoIA(false);
             }
@@ -5006,9 +5227,9 @@
                         {mostrarManual && (
                           <div className="settings-section">
                             <div className="manual-box">
-                              <div><strong>1. Modo Voz Contínuo:</strong> Na OR IA, toque em <em>Modo Voz</em> para conversar sem tocar na tela até encerrar.</div>
-                              <div><strong>2. Salário recorrente:</strong> Cadastre na aba <em>Entradas</em> ou peça para a <em>OR IA</em> (todo mês, toda semana ou de 15 em 15 dias).</div>
-                              <div><strong>3. Desfazer:</strong> Estorne entradas ou saídas com um clique ou via IA.</div>
+                              <div><strong>1. Modo Voz Contínuo:</strong> Toque no botão no canto inferior direito para conversar sem tocar na tela até encerrar.</div>
+                              <div><strong>2. Respostas curtas na voz:</strong> A IA fala só o essencial e mostra os detalhes na tela.</div>
+                              <div><strong>3. Salário recorrente:</strong> Cadastre na aba <em>Entradas</em> ou peça para a <em>OR IA</em> (todo mês, toda semana ou de 15 em 15 dias).</div>
                             </div>
                           </div>
                         )}
@@ -6734,6 +6955,25 @@
                       <span>OR IA</span>
                     </button>
                   )}
+
+                  <button
+                    type="button"
+                    className={`fab-voz-canto ${modoJarvisAtivo ? "active" : ""}`}
+                    onClick={alternarModoJarvis}
+                    title={modoJarvisAtivo ? "Encerrar Modo Voz" : "Ativar Modo Voz"}
+                  >
+                    {modoJarvisAtivo ? (
+                      <>
+                        <span className="pulse-dot" />
+                        <span>Encerrar Voz</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>🎙️</span>
+                        <span>Modo Voz</span>
+                      </>
+                    )}
+                  </button>
                 </main>
               </div>
             </div>
