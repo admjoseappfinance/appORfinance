@@ -305,7 +305,7 @@
       }
 
       .content {
-        padding: 32px 40px 104px;
+        padding: 32px 40px 116px;
         max-width: 1220px;
       }
 
@@ -961,7 +961,7 @@
         }
 
         .content {
-          padding: 18px 16px 112px;
+          padding: 18px 16px 124px;
         }
 
         .hero {
@@ -1130,7 +1130,7 @@
 
         if (isSecure && "serviceWorker" in navigator) {
           var swCode = [
-            "const CACHE_NAME = 'or-finance-pwa-v16';",
+            "const CACHE_NAME = 'or-finance-pwa-v17';",
             "self.addEventListener('install', (event) => {",
             "  self.skipWaiting();",
             "  event.waitUntil(caches.open(CACHE_NAME));",
@@ -1606,6 +1606,7 @@
           const [nomeConta, setNomeConta] = useState("");
           const [tipoConta, setTipoConta] = useState("corrente");
           const [saldoConta, setSaldoConta] = useState("");
+          const [contaEditando, setContaEditando] = useState(null);
 
           const [valorEntrada, setValorEntrada] = useState("");
           const [descricaoEntrada, setDescricaoEntrada] = useState("");
@@ -1636,6 +1637,7 @@
           const [recorrenteEditando, setRecorrenteEditando] = useState(null);
           const [filtroMesRecorrente, setFiltroMesRecorrente] = useState("todos");
           const [filtroStatusRecorrente, setFiltroStatusRecorrente] = useState("todos");
+          const [buscaRecorrente, setBuscaRecorrente] = useState("");
           const [gruposExpandidos, setGruposExpandidos] = useState({});
 
           const [contaPagamentoModal, setContaPagamentoModal] = useState(null);
@@ -1692,6 +1694,10 @@
           const [confirmarSenha, setConfirmarSenha] = useState("");
           const [alterandoSenha, setAlterandoSenha] = useState(false);
           const [resetandoConta, setResetandoConta] = useState(false);
+
+          const modalAberto = Boolean(
+            contaPagamentoModal || modalMovimentacoes || modalConfiguracoes
+          );
 
           useEffect(() => {
             if (chatFimRef.current) {
@@ -1760,9 +1766,9 @@
             );
           }
 
-          useEffect(() => {
-            localStorage.setItem("orfinance_metas", JSON.stringify(metas));
-          }, [metas]);
+          function salvarMetasLocal(lista) {
+            localStorage.setItem("orfinance_metas", JSON.stringify(lista));
+          }
 
           useEffect(() => {
             if (!userId) return;
@@ -1778,6 +1784,12 @@
             } catch {
               setSalariosRecorrentes([]);
             }
+            try {
+              const metasSalvas = JSON.parse(localStorage.getItem("orfinance_metas") || "[]");
+              setMetas(metasSalvas);
+            } catch {
+              setMetas([]);
+            }
           }, [userId]);
 
           function salvarTransferenciasLocal(lista) {
@@ -1788,6 +1800,90 @@
           function salvarSalariosLocal(lista) {
             if (!userId) return;
             localStorage.setItem(`orfinance_salaries_${userId}`, JSON.stringify(lista));
+          }
+
+          async function carregarTransferenciasNuvem(uidAtual) {
+            const uid = uidAtual || userId;
+            if (!uid) return [];
+            const { data, error } = await supabase
+              .from("transfers")
+              .select("*")
+              .eq("user_id", uid)
+              .order("transfer_date", { ascending: false });
+
+            if (error) {
+              return [];
+            }
+
+            const normalizadas = (data || []).map((t) => ({
+              id: t.id,
+              from_account_id: t.from_account_id,
+              from_account_name: t.from_account_name || "Conta origem",
+              to_account_id: t.to_account_id,
+              to_account_name: t.to_account_name || "Conta destino",
+              amount: Number(t.amount || 0),
+              description: t.description || "Transferência entre contas",
+              transfer_date: t.transfer_date || new Date().toISOString().split("T")[0],
+            }));
+
+            setTransferencias(normalizadas);
+            salvarTransferenciasLocal(normalizadas);
+            return normalizadas;
+          }
+
+          async function carregarSalariosNuvem(uidAtual) {
+            const uid = uidAtual || userId;
+            if (!uid) return [];
+            const { data, error } = await supabase
+              .from("recurring_salaries")
+              .select("*")
+              .eq("user_id", uid)
+              .order("created_at", { ascending: false });
+
+            if (error) {
+              return [];
+            }
+
+            const normalizados = (data || []).map((s) => ({
+              id: s.id,
+              titulo: s.title || "Salário",
+              valor: Number(s.amount || 0),
+              frequencia: s.frequency || "mensal",
+              dataInicio: s.start_date || new Date().toISOString().split("T")[0],
+              proximaData: s.next_date || s.start_date || new Date().toISOString().split("T")[0],
+              account_id: s.account_id,
+              account_name: s.account_name || "Conta",
+              ocorrencias: Number(s.occurrences || 1),
+            }));
+
+            setSalariosRecorrentes(normalizados);
+            salvarSalariosLocal(normalizados);
+            return normalizados;
+          }
+
+          async function carregarMetasNuvem(uidAtual) {
+            const uid = uidAtual || userId;
+            if (!uid) return [];
+            const { data, error } = await supabase
+              .from("goals")
+              .select("*")
+              .eq("user_id", uid)
+              .order("created_at", { ascending: false });
+
+            if (error) {
+              return [];
+            }
+
+            const normalizadas = (data || []).map((m) => ({
+              id: m.id,
+              titulo: m.title || "Meta",
+              alvo: Number(m.target_amount || 0),
+              atual: Number(m.current_amount || 0),
+            }));
+
+            setMetas(normalizadas);
+            salvarMetasLocal(normalizadas);
+            return normalizadas;
           }
 
           async function carregarContas() {
@@ -2036,17 +2132,42 @@
               }
             }
 
-            const novoPlano = {
+            const proximaDataCalc = datas.find((d) => d > hojeStr) || datas[datas.length - 1];
+
+            let novoPlano = {
               id: Date.now(),
               titulo: tituloLimpo,
               valor: valorNum,
               frequencia,
               dataInicio: dataInicioStr,
-              proximaData: datas.find((d) => d > hojeStr) || datas[datas.length - 1],
+              proximaData: proximaDataCalc,
               account_id: idConta,
               account_name: conta.name,
               ocorrencias: datas.length,
             };
+
+            const { data: salvoNuvem, error: erroNuvem } = await supabase
+              .from("recurring_salaries")
+              .insert({
+                user_id: userId,
+                account_id: idConta,
+                account_name: conta.name,
+                title: tituloLimpo,
+                amount: valorNum,
+                frequency: frequencia,
+                start_date: dataInicioStr,
+                next_date: proximaDataCalc,
+                occurrences: datas.length,
+              })
+              .select("*")
+              .maybeSingle();
+
+            if (!erroNuvem && salvoNuvem) {
+              novoPlano = {
+                ...novoPlano,
+                id: salvoNuvem.id,
+              };
+            }
 
             const atualizados = [novoPlano, ...salariosRecorrentes];
             setSalariosRecorrentes(atualizados);
@@ -2089,8 +2210,11 @@
             );
           }
 
-          function removerSalarioRecorrente(id) {
-            const filtrados = salariosRecorrentes.filter((s) => s.id !== id);
+          async function removerSalarioRecorrente(id) {
+            if (isUuid(id)) {
+              await supabase.from("recurring_salaries").delete().eq("id", id).eq("user_id", userId);
+            }
+            const filtrados = salariosRecorrentes.filter((s) => String(s.id) !== String(id));
             setSalariosRecorrentes(filtrados);
             salvarSalariosLocal(filtrados);
           }
@@ -2505,16 +2629,41 @@
               return { ok: false, erro: `Erro ao creditar ${destino.name}: ${erroDestino.message}` };
             }
 
-            const novaTransf = {
+            const dataHoje = new Date().toISOString().split("T")[0];
+            const descLimpa = descricaoTexto?.trim() || `Transferência: ${origem.name} → ${destino.name}`;
+
+            let novaTransf = {
               id: Date.now(),
               from_account_id: idOrigem,
               from_account_name: origem.name,
               to_account_id: idDestino,
               to_account_name: destino.name,
               amount: valorNum,
-              description: descricaoTexto?.trim() || `Transferência: ${origem.name} → ${destino.name}`,
-              transfer_date: new Date().toISOString().split("T")[0],
+              description: descLimpa,
+              transfer_date: dataHoje,
             };
+
+            const { data: salvoNuvem, error: erroTransfNuvem } = await supabase
+              .from("transfers")
+              .insert({
+                user_id: userId,
+                from_account_id: idOrigem,
+                from_account_name: origem.name,
+                to_account_id: idDestino,
+                to_account_name: destino.name,
+                amount: valorNum,
+                description: descLimpa,
+                transfer_date: dataHoje,
+              })
+              .select("*")
+              .maybeSingle();
+
+            if (!erroTransfNuvem && salvoNuvem) {
+              novaTransf = {
+                ...novaTransf,
+                id: salvoNuvem.id,
+              };
+            }
 
             const atualizadas = [novaTransf, ...transferencias];
             setTransferencias(atualizadas);
@@ -2575,6 +2724,10 @@
               .eq("id", bill.id);
 
             if (error) {
+              await supabase
+                .from("accounts")
+                .update({ balance: Number(contaSelecionada.balance || 0) })
+                .eq(colunaId, idConta);
               return { ok: false, erro: error.message };
             }
 
@@ -2818,6 +2971,14 @@
                 .eq("id", entrada.id);
 
               if (erroDelete) {
+                if (conta) {
+                  const idConta = conta.id ?? conta.uuid;
+                  const colId = conta.id !== undefined ? "id" : "uuid";
+                  await supabase
+                    .from("accounts")
+                    .update({ balance: Number(conta.balance || 0) })
+                    .eq(colId, idConta);
+                }
                 if (!silencioso) alert(`Erro ao desfazer entrada: ${erroDelete.message}`);
                 return false;
               }
@@ -2872,6 +3033,14 @@
                 .eq("id", despesa.id);
 
               if (erroDelete) {
+                if (conta) {
+                  const idConta = conta.id ?? conta.uuid;
+                  const colId = conta.id !== undefined ? "id" : "uuid";
+                  await supabase
+                    .from("accounts")
+                    .update({ balance: Number(conta.balance || 0) })
+                    .eq(colId, idConta);
+                }
                 if (!silencioso) alert(`Erro ao desfazer saída: ${erroDelete.message}`);
                 return false;
               }
@@ -3494,7 +3663,7 @@
                 if (/\b(guardar|depositar|colocar|somar)\b/.test(lower) && metas.length > 0 && valorNum > 0) {
                   const metaAlvo =
                     metas.find((m) => lower.includes(normalizarTexto(m.titulo))) || metas[0];
-                  atualizarMeta(metaAlvo.id, valorNum);
+                  await atualizarMeta(metaAlvo.id, valorNum);
                   const novoAtual = Number(metaAlvo.atual || 0) + valorNum;
                   responderIA(
                     `🎯 Guardado ${moeda(valorNum)} em "${metaAlvo.titulo}" (${moeda(novoAtual)} / ${moeda(metaAlvo.alvo)}).`,
@@ -3514,10 +3683,7 @@
                     .trim();
 
                   const tituloFinal = capitalizar(nomeMeta) || "Nova Meta";
-                  setMetas((prev) => [
-                    { id: Date.now(), titulo: tituloFinal, alvo: valorNum, atual: 0 },
-                    ...prev,
-                  ]);
+                  await criarMetaDados({ titulo: tituloFinal, alvo: valorNum, atual: 0 });
                   responderIA(`🎯 Meta "${tituloFinal}" criada com objetivo de ${moeda(valorNum)}.`, {
                     falarResposta,
                     falaCurta: `Meta ${tituloFinal} criada.`,
@@ -3981,9 +4147,48 @@
 
           processarComandoRef.current = processarComandoIA;
 
+          function iniciarEdicaoConta(conta) {
+            setContaEditando(conta);
+            setNomeConta(conta.name || "");
+            setTipoConta(conta.type || "corrente");
+            setSaldoConta(conta.balance ?? "");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+
+          function cancelarEdicaoConta() {
+            setContaEditando(null);
+            setNomeConta("");
+            setTipoConta("corrente");
+            setSaldoConta("");
+          }
+
           async function criarConta(e) {
             e.preventDefault();
             if (!userId) return;
+
+            if (contaEditando) {
+              const idConta = contaEditando.id ?? contaEditando.uuid;
+              const colId = contaEditando.id !== undefined ? "id" : "uuid";
+              const { error } = await supabase
+                .from("accounts")
+                .update({
+                  name: nomeConta.trim(),
+                  type: tipoConta || "corrente",
+                  balance: Number(saldoConta) || 0,
+                })
+                .eq(colId, idConta)
+                .eq("user_id", userId);
+
+              if (error) {
+                alert(error.message);
+                return;
+              }
+
+              cancelarEdicaoConta();
+              await carregarContas();
+              alert("Conta atualizada com sucesso!");
+              return;
+            }
 
             const { error } = await supabase.from("accounts").insert({
               user_id: userId,
@@ -3997,11 +4202,41 @@
               return;
             }
 
-            setNomeConta("");
-            setTipoConta("corrente");
-            setSaldoConta("");
+            cancelarEdicaoConta();
             await carregarContas();
             alert("Conta adicionada com sucesso!");
+          }
+
+          async function excluirConta(conta) {
+            const idConta = conta.id ?? conta.uuid;
+            const colId = conta.id !== undefined ? "id" : "uuid";
+            const confirmar = window.confirm(
+              `Deseja excluir a conta "${conta.name}"?`
+            );
+            if (!confirmar) return;
+
+            const { error } = await supabase
+              .from("accounts")
+              .delete()
+              .eq(colId, idConta)
+              .eq("user_id", userId);
+
+            if (error) {
+              alert(
+                "Não foi possível excluir a conta (ela pode ter lançamentos ou contas vinculadas)."
+              );
+              return;
+            }
+
+            if (
+              contaEditando &&
+              String(contaEditando.id ?? contaEditando.uuid) === String(idConta)
+            ) {
+              cancelarEdicaoConta();
+            }
+
+            await carregarContas();
+            alert("Conta excluída com sucesso!");
           }
 
           async function criarContaDinheiroEspecie() {
@@ -4207,6 +4442,9 @@
               await supabase.from("expenses").delete().eq("user_id", userId);
               await supabase.from("incomes").delete().eq("user_id", userId);
               await supabase.from("accounts").delete().eq("user_id", userId);
+              await supabase.from("transfers").delete().eq("user_id", userId);
+              await supabase.from("recurring_salaries").delete().eq("user_id", userId);
+              await supabase.from("goals").delete().eq("user_id", userId);
 
               setMetas([]);
               localStorage.removeItem("orfinance_metas");
@@ -4823,30 +5061,81 @@
             alert("Compra registrada com sucesso!");
           }
 
-          function adicionarMeta(e) {
-            e.preventDefault();
-            const novaMeta = {
+          async function criarMetaDados({ titulo, alvo, atual }) {
+            const tituloLimpo = capitalizar(titulo || "Meta");
+            const alvoNum = Number(alvo || 0);
+            const atualNum = Number(atual || 0);
+
+            let novaMeta = {
               id: Date.now(),
-              titulo: tituloMeta,
-              alvo: Number(valorAlvoMeta) || 0,
-              atual: Number(valorAtualMeta) || 0,
+              titulo: tituloLimpo,
+              alvo: alvoNum,
+              atual: atualNum,
             };
-            setMetas((prev) => [novaMeta, ...prev]);
+
+            const { data: salvoNuvem, error } = await supabase
+              .from("goals")
+              .insert({
+                user_id: userId,
+                title: tituloLimpo,
+                target_amount: alvoNum,
+                current_amount: atualNum,
+              })
+              .select("*")
+              .maybeSingle();
+
+            if (!error && salvoNuvem) {
+              novaMeta = {
+                ...novaMeta,
+                id: salvoNuvem.id,
+              };
+            }
+
+            const atualizadas = [novaMeta, ...metas];
+            setMetas(atualizadas);
+            salvarMetasLocal(atualizadas);
+            return novaMeta;
+          }
+
+          async function adicionarMeta(e) {
+            e.preventDefault();
+            await criarMetaDados({
+              titulo: tituloMeta,
+              alvo: valorAlvoMeta,
+              atual: valorAtualMeta,
+            });
             setTituloMeta("");
             setValorAlvoMeta("");
             setValorAtualMeta("");
           }
 
-          function atualizarMeta(id, incremento) {
-            setMetas((prev) =>
-              prev.map((m) =>
-                m.id === id ? { ...m, atual: Math.max(0, m.atual + incremento) } : m
-              )
-            );
+          async function atualizarMeta(id, incremento) {
+            let novoValorCalc = 0;
+            const atualizadas = metas.map((m) => {
+              if (String(m.id) !== String(id)) return m;
+              novoValorCalc = Math.max(0, Number(m.atual || 0) + Number(incremento || 0));
+              return { ...m, atual: novoValorCalc };
+            });
+
+            setMetas(atualizadas);
+            salvarMetasLocal(atualizadas);
+
+            if (isUuid(id)) {
+              await supabase
+                .from("goals")
+                .update({ current_amount: novoValorCalc })
+                .eq("id", id)
+                .eq("user_id", userId);
+            }
           }
 
-          function removerMeta(id) {
-            setMetas((prev) => prev.filter((m) => m.id !== id));
+          async function removerMeta(id) {
+            if (isUuid(id)) {
+              await supabase.from("goals").delete().eq("id", id).eq("user_id", userId);
+            }
+            const filtradas = metas.filter((m) => String(m.id) !== String(id));
+            setMetas(filtradas);
+            salvarMetasLocal(filtradas);
           }
 
           useEffect(() => {
@@ -4859,6 +5148,9 @@
             carregarCompras();
             carregarParcelas();
             carregarFaturas();
+            carregarTransferenciasNuvem(userId);
+            carregarSalariosNuvem(userId);
+            carregarMetasNuvem(userId);
           }, [userId]);
 
           const saldoTotal = contas.reduce(
@@ -4894,6 +5186,7 @@
             )
           ).sort();
 
+          const buscaRecNorm = normalizarTexto(buscaRecorrente);
           const contasRecorrentesFiltradas = contasRecorrentes.filter((c) => {
             const mesItem = String(c.due_date || "").slice(0, 7);
             const passaMes =
@@ -4902,7 +5195,9 @@
               filtroStatusRecorrente === "todos" ||
               (filtroStatusRecorrente === "pending" && c.status !== "paid") ||
               (filtroStatusRecorrente === "paid" && c.status === "paid");
-            return passaMes && passaStatus;
+            const passaBusca =
+              !buscaRecNorm || normalizarTexto(c.description).includes(buscaRecNorm);
+            return passaMes && passaStatus && passaBusca;
           });
 
           const totalRecorrentesFiltradas = contasRecorrentesFiltradas.reduce(
@@ -5534,15 +5829,17 @@
                           <div className="panel-title">
                             <div>
                               <span>CADASTRO</span>
-                              <h2>Nova conta</h2>
+                              <h2>{contaEditando ? "Editar conta" : "Nova conta"}</h2>
                             </div>
-                            <button
-                              type="button"
-                              className="secondary-button"
-                              onClick={criarContaDinheiroEspecie}
-                            >
-                              + Dinheiro em espécie
-                            </button>
+                            {!contaEditando && (
+                              <button
+                                type="button"
+                                className="secondary-button"
+                                onClick={criarContaDinheiroEspecie}
+                              >
+                                + Dinheiro em espécie
+                              </button>
+                            )}
                           </div>
                           <form className="form-grid" onSubmit={criarConta}>
                             <div className="field">
@@ -5572,7 +5869,7 @@
                               </select>
                             </div>
                             <div className="field">
-                              <label>SALDO INICIAL (R$)</label>
+                              <label>SALDO (R$)</label>
                               <input
                                 type="number"
                                 step="0.01"
@@ -5581,9 +5878,20 @@
                                 onChange={(e) => setSaldoConta(e.target.value)}
                               />
                             </div>
-                            <button type="submit" className="primary-button">
-                              Adicionar conta
-                            </button>
+                            <div style={{ display: "flex", gap: 8 }}>
+                              <button type="submit" className="primary-button">
+                                {contaEditando ? "Salvar alterações" : "Adicionar conta"}
+                              </button>
+                              {contaEditando && (
+                                <button
+                                  type="button"
+                                  className="secondary-button"
+                                  onClick={cancelarEdicaoConta}
+                                >
+                                  Cancelar
+                                </button>
+                              )}
+                            </div>
                           </form>
                         </div>
 
@@ -5607,7 +5915,23 @@
                                     <strong>{c.name}</strong>
                                     <small>{labelTipoConta(c.type)}</small>
                                   </div>
-                                  <strong>{exibirValor(c.balance)}</strong>
+                                  <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                                    <strong>{exibirValor(c.balance)}</strong>
+                                    <button
+                                      type="button"
+                                      className="secondary-button"
+                                      onClick={() => iniciarEdicaoConta(c)}
+                                    >
+                                      Editar
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="danger-button"
+                                      onClick={() => excluirConta(c)}
+                                    >
+                                      Excluir
+                                    </button>
+                                  </div>
                                 </div>
                               ))}
                             </div>
@@ -6256,6 +6580,11 @@
                               </h2>
                             </div>
                             <div className="filter-bar">
+                              <input
+                                placeholder="Buscar..."
+                                value={buscaRecorrente}
+                                onChange={(e) => setBuscaRecorrente(e.target.value)}
+                              />
                               <select
                                 value={filtroMesRecorrente}
                                 onChange={(e) => setFiltroMesRecorrente(e.target.value)}
@@ -6907,7 +7236,7 @@
                     )}
                   </section>
 
-                  {active !== "OR IA" && (
+                  {!modalAberto && active !== "OR IA" && (
                     <button
                       type="button"
                       className="fab-ia"
@@ -6919,24 +7248,26 @@
                     </button>
                   )}
 
-                  <button
-                    type="button"
-                    className={`fab-voz-canto ${modoJarvisAtivo ? "active" : ""}`}
-                    onClick={alternarModoJarvis}
-                    title={modoJarvisAtivo ? "Encerrar Modo Voz" : "Ativar Modo Voz"}
-                  >
-                    {modoJarvisAtivo ? (
-                      <>
-                        <span className="pulse-dot" />
-                        <span>Encerrar Voz</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>🎙️</span>
-                        <span>Modo Voz</span>
-                      </>
-                    )}
-                  </button>
+                  {!modalAberto && (
+                    <button
+                      type="button"
+                      className={`fab-voz-canto ${modoJarvisAtivo ? "active" : ""}`}
+                      onClick={alternarModoJarvis}
+                      title={modoJarvisAtivo ? "Encerrar Modo Voz" : "Ativar Modo Voz"}
+                    >
+                      {modoJarvisAtivo ? (
+                        <>
+                          <span className="pulse-dot" />
+                          <span>Encerrar Voz</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>🎙️</span>
+                          <span>Modo Voz</span>
+                        </>
+                      )}
+                    </button>
+                  )}
                 </main>
               </div>
             </div>
