@@ -1130,7 +1130,7 @@
 
         if (isSecure && "serviceWorker" in navigator) {
           var swCode = [
-            "const CACHE_NAME = 'or-finance-pwa-v20';",
+            "const CACHE_NAME = 'or-finance-pwa-v22';",
             "self.addEventListener('install', (event) => {",
             "  self.skipWaiting();",
             "  event.waitUntil(caches.open(CACHE_NAME));",
@@ -1393,7 +1393,7 @@
           };
 
           const matchExtenso = norm.match(
-            /\b(um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|duzentos|duzentas|trezentos|trezentas|quatrocentos|quatrocentas|quinhentos|quinhentas|mil)(?:\s+e\s+(um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento))?(?:\s+reais?)?(?:\s+e\s+(\d{1,2}|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|dez|quinze|trinta|quarenta|cinquenta)(?:\s+e\s+(um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove))?\s*(?:centavos)?)?\b/
+            /\b(um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|duzentos|duzentas|trezentos|trezentas|quatrocentos|quatrocentas|quinhentos|quinhentas|mil)(?:\s+e\s+(um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento))?(?:\s+reais?)?(?:\s+e\s+(\d{1,2}|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|dez|quinze)(?:\s+e\s+(um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove))?\s*(?:centavos)?)?\b/
           );
 
           if (matchExtenso) {
@@ -1404,9 +1404,11 @@
               reais = 1000 + p2;
             }
             const c1 = matchExtenso[3]
-              ? (isNaN(Number(matchExtenso[3])) ? (unidades[matchExtenso[3]] || 0) : Number(matchExtenso[3]))
+              ? isNaN(Number(matchExtenso[3]))
+                ? unidades[matchExtenso[3]] || 0
+                : Number(matchExtenso[3])
               : 0;
-            const c2 = matchExtenso[4] ? (unidades[matchExtenso[4]] || 0) : 0;
+            const c2 = matchExtenso[4] ? unidades[matchExtenso[4]] || 0 : 0;
             const total = reais + (c1 + c2) / 100;
             if (total > 0) return total;
           }
@@ -1458,13 +1460,23 @@
             const nome = String(voz.name || "").toLowerCase();
             const isBr = String(voz.lang || "").toLowerCase().includes("br");
             let score = isBr ? 10 : 5;
-            if (nome.includes("natural") || nome.includes("neural") || nome.includes("enhanced") || nome.includes("premium")) {
+            if (
+              nome.includes("natural") ||
+              nome.includes("neural") ||
+              nome.includes("enhanced") ||
+              nome.includes("premium")
+            ) {
               score += 30;
             }
             if (nome.includes("google")) {
               score += 20;
             }
-            if (nome.includes("microsoft") && (nome.includes("francisca") || nome.includes("antonio") || nome.includes("thalita"))) {
+            if (
+              nome.includes("microsoft") &&
+              (nome.includes("francisca") ||
+                nome.includes("antonio") ||
+                nome.includes("thalita"))
+            ) {
               score += 18;
             }
             if (nome.includes("espeak")) {
@@ -1474,62 +1486,6 @@
           };
 
           return ptVozes.sort((a, b) => rank(b) - rank(a))[0] || null;
-        }
-
-        function extrairDataDeTexto(texto) {
-          const hoje = new Date();
-          const str = String(texto || "");
-
-          const full = str.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
-          if (full) {
-            const dia = String(full[1]).padStart(2, "0");
-            const mes = String(full[2]).padStart(2, "0");
-            const ano = full[3].length === 2 ? `20${full[3]}` : full[3];
-            return `${ano}-${mes}-${dia}`;
-          }
-
-          const curto = str.match(/(\d{1,2})[\/\-](\d{1,2})(?![\/\-]\d)/);
-          if (curto) {
-            const dia = String(curto[1]).padStart(2, "0");
-            const mes = String(curto[2]).padStart(2, "0");
-            return `${hoje.getFullYear()}-${mes}-${dia}`;
-          }
-
-          const norm = normalizarTexto(str);
-          const diaMatch = norm.match(/(?:todo\s+dia|dia|vencimento|vence)\s+(\d{1,2})\b/);
-          if (diaMatch) {
-            const diaNum = Math.min(31, Math.max(1, Number(diaMatch[1])));
-            const dataAlvo = new Date(hoje.getFullYear(), hoje.getMonth(), diaNum);
-            if (dataAlvo < new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())) {
-              dataAlvo.setMonth(dataAlvo.getMonth() + 1);
-            }
-            return dataParaString(dataAlvo);
-          }
-
-          const diasSemana = [
-            { chave: "domingo", idx: 0 },
-            { chave: "segunda", idx: 1 },
-            { chave: "terca", idx: 2 },
-            { chave: "quarta", idx: 3 },
-            { chave: "quinta", idx: 4 },
-            { chave: "sexta", idx: 5 },
-            { chave: "sabado", idx: 6 },
-          ];
-          for (const d of diasSemana) {
-            if (norm.includes(d.chave)) {
-              const baseHoje = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
-              const diff = (d.idx - baseHoje.getDay() + 7) % 7;
-              return dataParaString(adicionarDias(baseHoje, diff));
-            }
-          }
-
-          if (norm.includes("amanha")) {
-            const amanha = new Date(hoje);
-            amanha.setDate(amanha.getDate() + 1);
-            return dataParaString(amanha);
-          }
-
-          return dataParaString(hoje);
         }
 
         function Login({ onLogin }) {
@@ -1672,7 +1628,7 @@
               id: 1,
               autor: "ia",
               texto:
-                "Olá! Eu sou a OR IA.\n\nToque em \"🎙️ Modo Voz\" para conversar continuamente ou digite/fale comandos diretos:\n• \"Gastei R$ 2,50 com uma pipoca no santander\"\n• \"Recebi 150 no nubank\"\n• \"Quanto falta pra pagar o financiamento?\"\n• \"Guardar 350 na meta moto\"",
+                "Olá! Eu sou a OR IA.\n\nPronta para usar sem configurar nada: fale ou digite do seu jeito (ex: \"Gastei 15 na padaria\", \"Recebi 200 de serviço\", \"Transferir 100 do Nubank para o Santander\", \"Guardar 300 na meta moto\" ou \"Qual meu saldo?\").",
             },
           ]);
           const [perguntaIA, setPerguntaIA] = useState("");
@@ -2151,7 +2107,9 @@
           }
 
           function gerarDatasSalario({ frequencia, dataInicioStr, indeterminado, ocorrencias }) {
-            const qtd = indeterminado ? 12 : Math.min(36, Math.max(1, Number(ocorrencias) || 1));
+            const qtd = indeterminado
+              ? 12
+              : Math.min(36, Math.max(1, Number(ocorrencias) || 1));
             const base = new Date(`${dataInicioStr}T00:00:00`);
             const datas = [];
 
@@ -2358,7 +2316,10 @@
                 return c;
               }
               const tokens = nomeNorm.split(" ").filter((t) => t.length >= 3);
-              if (tokens.length > 0 && tokens.every((t) => new RegExp(`\\b${t}\\b`).test(limpo))) {
+              if (
+                tokens.length > 0 &&
+                tokens.every((t) => new RegExp(`\\b${t}\\b`).test(limpo))
+              ) {
                 return c;
               }
             }
@@ -2390,23 +2351,6 @@
             return null;
           }
 
-          function encontrarContaPorTexto(textoBusca, fallbackConta) {
-            return localizarConta(textoBusca) || fallbackConta;
-          }
-
-          function localizarCartao(textoBusca, fallbackCartao = null) {
-            const limpo = normalizarTexto(textoBusca);
-            if (!limpo) return fallbackCartao;
-
-            for (const c of cartoes) {
-              const nomeNorm = normalizarTexto(c.name);
-              const bancoNorm = normalizarTexto(c.bank_name);
-              if (nomeNorm && limpo.includes(nomeNorm)) return c;
-              if (bancoNorm && limpo.includes(bancoNorm)) return c;
-            }
-            return fallbackCartao;
-          }
-
           function limparDescricaoLancamento(textoBruto, nomeContaUsada) {
             let desc = String(textoBruto || "").trim();
 
@@ -2414,7 +2358,20 @@
               const nomeNorm = normalizarTexto(nomeContaUsada);
               const partes = desc.split(/\s+/);
               const tokensConta = new Set(nomeNorm.split(/\s+/));
-              const prepos = new Set(["no", "na", "pelo", "pela", "via", "em", "do", "da", "de", "pra", "para", "conta"]);
+              const prepos = new Set([
+                "no",
+                "na",
+                "pelo",
+                "pela",
+                "via",
+                "em",
+                "do",
+                "da",
+                "de",
+                "pra",
+                "para",
+                "conta",
+              ]);
 
               const filtradas = [];
               for (let i = 0; i < partes.length; i++) {
@@ -2433,9 +2390,18 @@
             }
 
             desc = desc
-              .replace(/^(?:com\s+(?:um|uma|o|a)?|de|do|da|em|no|na|com|para|pra|pro|por|pelo|pela)\s+/i, "")
-              .replace(/\s+(?:no|na|pelo|pela|via|em|do|da|de)\s+(?:conta\s+)?[a-zà-ú0-9_-]+$/i, "")
-              .replace(/\s+(?:em\s+dinheiro|no\s+dinheiro|em\s+esp[eé]cie|na\s+esp[eé]cie|na\s+carteira)$/i, "")
+              .replace(
+                /^(?:com\s+(?:um|uma|o|a)?|de|do|da|em|no|na|com|para|pra|pro|por|pelo|pela)\s+/i,
+                ""
+              )
+              .replace(
+                /\s+(?:no|na|pelo|pela|via|em|do|da|de)\s+(?:conta\s+)?[a-zà-ú0-9_-]+$/i,
+                ""
+              )
+              .replace(
+                /\s+(?:em\s+dinheiro|no\s+dinheiro|em\s+esp[eé]cie|na\s+esp[eé]cie|na\s+carteira)$/i,
+                ""
+              )
               .replace(/\s+/g, " ")
               .trim();
 
@@ -2552,9 +2518,6 @@
             );
           }
 
-          // =========================================================================
-          // MOTOR DE VOZ CONTÍNUA (ESTILO JARVIS) + COMANDO ÚNICO
-          // =========================================================================
           async function ativarWakeLock() {
             try {
               if ("wakeLock" in navigator && !wakeLockRef.current) {
@@ -2664,8 +2627,13 @@
 
             recognition.onerror = (event) => {
               setOuvindoVoz(false);
-              if (event?.error === "not-allowed" || event?.error === "service-not-allowed") {
-                alert("Permissão de microfone negada. Libere o microfone nas configurações do navegador.");
+              if (
+                event?.error === "not-allowed" ||
+                event?.error === "service-not-allowed"
+              ) {
+                alert(
+                  "Permissão de microfone negada. Libere o microfone nas configurações do navegador."
+                );
                 encerrarModoJarvis(false);
                 return;
               }
@@ -2877,7 +2845,13 @@
             };
           }
 
-          async function editarTransferenciaDados(transfAntiga, novaOrigem, novoDestino, novoValor, novaDescricao) {
+          async function editarTransferenciaDados(
+            transfAntiga,
+            novaOrigem,
+            novoDestino,
+            novoValor,
+            novaDescricao
+          ) {
             if (!transfAntiga) return { ok: false, erro: "Transferência não encontrada." };
             const idNovaOrigem = novaOrigem.id ?? novaOrigem.uuid;
             const idNovoDestino = novoDestino.id ?? novoDestino.uuid;
@@ -2890,7 +2864,10 @@
             }
 
             const contasMapa = new Map(
-              contas.map((c) => [String(c.id ?? c.uuid), { ...c, saldoCalc: Number(c.balance || 0) }])
+              contas.map((c) => [
+                String(c.id ?? c.uuid),
+                { ...c, saldoCalc: Number(c.balance || 0) },
+              ])
             );
 
             const antigaOrigem = contasMapa.get(String(transfAntiga.from_account_id));
@@ -2909,7 +2886,10 @@
               const contaOriginal = contas.find(
                 (c) => String(c.id ?? c.uuid) === String(contaCalc.id ?? contaCalc.uuid)
               );
-              if (contaOriginal && Math.abs(Number(contaOriginal.balance || 0) - contaCalc.saldoCalc) > 0.0001) {
+              if (
+                contaOriginal &&
+                Math.abs(Number(contaOriginal.balance || 0) - contaCalc.saldoCalc) > 0.0001
+              ) {
                 const res = await atualizarSaldoContaDireto(contaOriginal, contaCalc.saldoCalc);
                 if (!res.ok) return res;
               }
@@ -3014,7 +2994,11 @@
             setDescricaoTransf("");
           }
 
-          async function executarPagamentoBillDados(bill, descontoNum = 0, contaPagadoraOverride = null) {
+          async function executarPagamentoBillDados(
+            bill,
+            descontoNum = 0,
+            contaPagadoraOverride = null
+          ) {
             const contaSelecionada =
               contaPagadoraOverride ||
               contas.find((item) => String(item.id ?? item.uuid) === String(bill.account_id));
@@ -3105,167 +3089,6 @@
             };
           }
 
-          async function executarCompraCartaoDados({
-            cartao,
-            descricao,
-            valor,
-            dataStr,
-            totalParcelas,
-            observacao,
-          }) {
-            const idCartao = getCardId(cartao);
-            const valorNum = Number(valor || 0);
-            const qtdParcelas = Math.max(1, Number(totalParcelas) || 1);
-
-            if (!isUuid(idCartao) || valorNum <= 0) {
-              return { ok: false, erro: "Dados inválidos para compra no cartão." };
-            }
-
-            const limiteDisponivelAtual = Number(
-              cartao.available_limit ?? cartao.credit_limit ?? 0
-            );
-
-            if (valorNum > limiteDisponivelAtual) {
-              return {
-                ok: false,
-                erro: `Limite insuficiente no cartão ${cartao.name}. Disponível: ${moeda(
-                  limiteDisponivelAtual
-                )}.`,
-              };
-            }
-
-            const valorParcela = valorNum / qtdParcelas;
-            const primeiraFaturaDados = calcularFatura(cartao, dataStr);
-            const faturasCompra = [];
-
-            for (let i = 1; i <= qtdParcelas; i++) {
-              const referencia = adicionarMes(
-                new Date(`${primeiraFaturaDados.referenceMonth}T00:00:00`),
-                i - 1
-              );
-              const fechamento = adicionarMes(
-                new Date(`${primeiraFaturaDados.closingDate}T00:00:00`),
-                i - 1
-              );
-              const vencimento = adicionarMes(
-                new Date(`${primeiraFaturaDados.dueDate}T00:00:00`),
-                i - 1
-              );
-
-              const dadosFatura = {
-                referenceMonth: `${referencia.getFullYear()}-${String(
-                  referencia.getMonth() + 1
-                ).padStart(2, "0")}-01`,
-                closingDate: dataParaString(fechamento),
-                dueDate: dataParaString(vencimento),
-              };
-
-              let { data: fatura, error: erroBusca } = await supabase
-                .from("invoices")
-                .select(
-                  "id, user_id, card_id, reference_month, closing_date, due_date, total_amount, paid_amount, status"
-                )
-                .eq("user_id", userId)
-                .eq("card_id", idCartao)
-                .eq("reference_month", dadosFatura.referenceMonth)
-                .maybeSingle();
-
-              if (erroBusca) {
-                return { ok: false, erro: erroBusca.message };
-              }
-
-              if (!fatura) {
-                const resultado = await supabase
-                  .from("invoices")
-                  .insert({
-                    user_id: userId,
-                    card_id: idCartao,
-                    reference_month: dadosFatura.referenceMonth,
-                    closing_date: dadosFatura.closingDate,
-                    due_date: dadosFatura.dueDate,
-                    total_amount: 0,
-                    paid_amount: 0,
-                    status: "open",
-                  })
-                  .select(
-                    "id, user_id, card_id, reference_month, closing_date, due_date, total_amount, paid_amount, status"
-                  )
-                  .single();
-
-                if (resultado.error) {
-                  return { ok: false, erro: resultado.error.message };
-                }
-                fatura = resultado.data;
-              }
-
-              faturasCompra.push({ fatura, valorParcela });
-            }
-
-            const idFaturaPrincipal = faturasCompra[0]?.fatura?.id;
-            const dadosCompra = {
-              user_id: userId,
-              card_id: idCartao,
-              invoice_id: idFaturaPrincipal,
-              description: descricao,
-              amount: valorNum,
-              purchase_date: dataStr,
-              total_installments: qtdParcelas,
-              current_installment: 1,
-            };
-            if (observacao?.trim()) {
-              dadosCompra.notes = observacao.trim();
-            }
-
-            const { data: compraCriada, error: erroCompra } = await supabase
-              .from("card_purchases")
-              .insert(dadosCompra)
-              .select("*")
-              .single();
-
-            if (erroCompra) {
-              return { ok: false, erro: erroCompra.message };
-            }
-
-            const listaParcelas = faturasCompra.map(({ fatura, valorParcela }, index) => ({
-              user_id: userId,
-              purchase_id: compraCriada.id,
-              installment_number: index + 1,
-              total_installments: qtdParcelas,
-              amount: valorParcela,
-              due_date: fatura.due_date,
-              status: "pending",
-            }));
-
-            const { error: erroParcelas } = await supabase
-              .from("card_installments")
-              .insert(listaParcelas);
-
-            if (erroParcelas) {
-              await supabase
-                .from("card_purchases")
-                .delete()
-                .eq("id", compraCriada.id)
-                .eq("user_id", userId);
-              return { ok: false, erro: erroParcelas.message };
-            }
-
-            for (const { fatura, valorParcela } of faturasCompra) {
-              const novoTotal = Number(fatura.total_amount || 0) + valorParcela;
-              await supabase
-                .from("invoices")
-                .update({ total_amount: novoTotal })
-                .eq("id", fatura.id)
-                .eq("user_id", userId);
-            }
-
-            await carregarCartoes(userId);
-            await carregarCompras();
-            await carregarParcelas();
-            await carregarFaturas();
-
-            return { ok: true, valorParcela, qtdParcelas };
-          }
-
           async function desfazerEntrada(entrada, silencioso = false) {
             if (!entrada?.id || desfazendoId) return false;
 
@@ -3296,7 +3119,8 @@
                   .eq(colId, idConta);
 
                 if (erroSaldo) {
-                  if (!silencioso) alert(`Erro ao estornar saldo da conta: ${erroSaldo.message}`);
+                  if (!silencioso)
+                    alert(`Erro ao estornar saldo da conta: ${erroSaldo.message}`);
                   return false;
                 }
               }
@@ -3358,7 +3182,8 @@
                   .eq(colId, idConta);
 
                 if (erroSaldo) {
-                  if (!silencioso) alert(`Erro ao estornar saldo da conta: ${erroSaldo.message}`);
+                  if (!silencioso)
+                    alert(`Erro ao estornar saldo da conta: ${erroSaldo.message}`);
                   return false;
                 }
               }
@@ -3402,6 +3227,9 @@
             }
           }
 
+          // =========================================================================
+          // MOTOR LOCAL EXPANDIDO (SEM PRECISAR DE CHAVE OU CONFIGURAÇÃO)
+          // =========================================================================
           async function processarComandoIA(textoOriginal, opcoes = {}) {
             const texto = String(textoOriginal || "").trim();
             if (!texto) return;
@@ -3426,19 +3254,93 @@
               const saiTotal = despesas.reduce((acc, d) => acc + Number(d.amount || 0), 0);
               const pendentes = contasPagar
                 .filter((b) => b.status !== "paid")
-                .sort((a, b) => String(a.due_date || "").localeCompare(String(b.due_date || "")));
-              const totalPendentes = pendentes.reduce((acc, b) => acc + Number(b.amount || 0), 0);
-              const limiteTotal = cartoes.reduce((acc, c) => acc + Number(c.credit_limit || 0), 0);
-              const limiteDisp = cartoes.reduce((acc, c) => acc + Number(c.available_limit || 0), 0);
+                .sort((a, b) =>
+                  String(a.due_date || "").localeCompare(String(b.due_date || ""))
+                );
+              const totalPendentes = pendentes.reduce(
+                (acc, b) => acc + Number(b.amount || 0),
+                0
+              );
 
-              // 1. REGISTRO DIRETO DE SAÍDA (EX: "gastei R$ 2,50 com uma pipoca no santander")
+              // 1. Transferência entre contas
+              if (
+                /\b(transferir|transfere|transferencia|passar|mover|mandar)\b/.test(lower) &&
+                contas.length >= 2
+              ) {
+                const valorTransfNum = extrairValorNumerico(texto);
+                let origem = null;
+                let destino = null;
+
+                const matchDePara = lower.match(
+                  /\b(?:de|do|da|tirando\s+(?:de|do|da))\s+([a-z0-9\s]+?)\s+(?:para|pra|pro|no|na)\s+([a-z0-9\s]+)/
+                );
+                if (matchDePara) {
+                  origem = localizarConta(matchDePara[1]);
+                  destino = localizarConta(matchDePara[2], origem);
+                }
+                if (!origem) origem = localizarConta(texto);
+                if (!destino) destino = localizarConta(texto, origem);
+
+                if (valorTransfNum > 0 && origem && destino) {
+                  const resT = await executarTransferenciaDados(
+                    origem,
+                    destino,
+                    valorTransfNum,
+                    `Transferência: ${origem.name} → ${destino.name}`
+                  );
+                  if (resT.ok) {
+                    responderIA(
+                      `✅ Transferido ${moeda(valorTransfNum)} de ${origem.name} (${moeda(
+                        resT.novoSaldoOrigem
+                      )}) para ${destino.name} (${moeda(resT.novoSaldoDestino)}).`,
+                      {
+                        falarResposta,
+                        falaCurta: `Transferi ${valorPorExtensoCurto(
+                          valorTransfNum
+                        )} de ${origem.name} para ${destino.name}.`,
+                      }
+                    );
+                    return;
+                  }
+                }
+              }
+
+              // 2. Aporte em meta
+              if (
+                /\bmeta/.test(lower) &&
+                /\b(adicionar|guardar|depositar|colocar|somar|aportar|botar)\b/.test(lower)
+              ) {
+                const valorNum = extrairValorNumerico(texto);
+                if (metas.length > 0 && valorNum > 0) {
+                  const metaAlvo =
+                    metas.find((m) => lower.includes(normalizarTexto(m.titulo))) || metas[0];
+                  await atualizarMeta(metaAlvo.id, valorNum);
+                  const novoAtual = Number(metaAlvo.atual || 0) + valorNum;
+                  responderIA(
+                    `🎯 Adicionado ${moeda(valorNum)} à meta "${metaAlvo.titulo}" (${moeda(
+                      novoAtual
+                    )} / ${moeda(metaAlvo.alvo)}).`,
+                    {
+                      falarResposta,
+                      falaCurta: `Adicionei ${valorPorExtensoCurto(
+                        valorNum
+                      )} na meta ${metaAlvo.titulo}.`,
+                    }
+                  );
+                  return;
+                }
+              }
+
+              // 3. Saída / gasto / compra
               const matchSaida = texto.match(
-                /(?:^|\b)(?:gastei|gasto|paguei|sa[ií]da|comprei|torrei|mandei\s+de\s+gasto)\s+(?:um|uma|o|a|r\$|\s)*(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)(?:\s+reais?)?(?:\s+(?:e\s+(\d{1,2})\s*(?:centavos?)?))?(?:\s+(.+))?/i
+                /(?:^|\b)(?:gastei|gasto|paguei|sa[ií]da|comprei|torrei|mandei\s+de\s+gasto|deixei|saiu)\s+(?:um|uma|o|a|r\$|\s)*(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)(?:\s+reais?)?(?:\s+(?:e\s+(\d{1,2})\s*(?:centavos?)?))?(?:\s+(.+))?/i
               );
 
               if (
                 matchSaida &&
-                !/\b(transferir|transfere|transferencia|passar|mover|meta|salario|parcelamento|financiamento|fatura)\b/.test(lower)
+                !/\b(transferir|transfere|transferencia|passar|mover|meta|salario|parcelamento|financiamento|fatura)\b/.test(
+                  lower
+                )
               ) {
                 const reaisPart = Number(String(matchSaida[1]).replace(",", "."));
                 const centPart = matchSaida[2] ? Number(matchSaida[2]) / 100 : 0;
@@ -3451,14 +3353,16 @@
                 }
               }
 
-              // 2. REGISTRO DIRETO DE ENTRADA (EX: "recebi 150 no nubank")
+              // 4. Entrada / recebimento
               const matchEntrada = texto.match(
-                /(?:^|\b)(?:recebi|ganhei|entrada|entrou|depositei|faturei)\s+(?:um|uma|o|a|r\$|\s)*(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)(?:\s+reais?)?(?:\s+(?:e\s+(\d{1,2})\s*(?:centavos?)?))?(?:\s+(.+))?/i
+                /(?:^|\b)(?:recebi|ganhei|entrada|entrou|depositei|faturei|pingou)\s+(?:um|uma|o|a|r\$|\s)*(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)(?:\s+reais?)?(?:\s+(?:e\s+(\d{1,2})\s*(?:centavos?)?))?(?:\s+(.+))?/i
               );
 
               if (
                 matchEntrada &&
-                !/\b(transferir|transfere|transferencia|passar|mover|meta|salario)\b/.test(lower)
+                !/\b(transferir|transfere|transferencia|passar|mover|meta|salario)\b/.test(
+                  lower
+                )
               ) {
                 const reaisPart = Number(String(matchEntrada[1]).replace(",", "."));
                 const centPart = matchEntrada[2] ? Number(matchEntrada[2]) / 100 : 0;
@@ -3471,1185 +3375,101 @@
                 }
               }
 
-              // 3. EDITAR ÚLTIMA TRANSFERÊNCIA
-              const ehEditarTransferencia =
-                /\b(editar|alterar|corrigir|mudar)\b/.test(lower) &&
-                /\b(transferencia|transferir|passar|mover)\b/.test(lower);
-
-              if (ehEditarTransferencia) {
-                if (!transferencias.length) {
-                  responderIA("⚠️ Não há transferência registrada para editar.", {
-                    falarResposta,
-                    falaCurta: "Sem transferências para editar.",
-                  });
-                  return;
-                }
-                const ultimaTransf = transferencias[0];
-                const valorNovo = extrairValorNumerico(texto) || Number(ultimaTransf.amount || 0);
-                const matchOrigemDestino = lower.match(
-                  /(?:da|do|de)\s+(?:conta\s+)?(.+?)\s+(?:para|pra|pro)\s+(?:a\s+conta\s+|conta\s+)?(.+)/i
-                );
-                const origemNova =
-                  (matchOrigemDestino && localizarConta(matchOrigemDestino[1])) ||
-                  contas.find((c) => String(c.id ?? c.uuid) === String(ultimaTransf.from_account_id)) ||
-                  contas[0];
-                const destinoNovo =
-                  (matchOrigemDestino && localizarConta(matchOrigemDestino[2], origemNova)) ||
-                  contas.find((c) => String(c.id ?? c.uuid) === String(ultimaTransf.to_account_id)) ||
-                  contas.find((c) => String(c.id ?? c.uuid) !== String(origemNova?.id ?? origemNova?.uuid));
-
-                const resEdit = await editarTransferenciaDados(
-                  ultimaTransf,
-                  origemNova,
-                  destinoNovo,
-                  valorNovo,
-                  `Transferência: ${origemNova.name} → ${destinoNovo.name}`
-                );
-
-                if (!resEdit.ok) {
-                  responderIA(`❌ ${resEdit.erro}`, {
-                    falarResposta,
-                    falaCurta: "Não consegui editar a transferência.",
-                  });
-                  return;
-                }
-
-                responderIA(
-                  `✏️ Transferência atualizada: ${moeda(valorNovo)} de ${origemNova.name} para ${destinoNovo.name}.`,
-                  {
-                    falarResposta,
-                    falaCurta: `Transferência atualizada para ${valorPorExtensoCurto(valorNovo)}.`,
-                  }
-                );
-                return;
-              }
-
-              // 4. EXCLUIR / ALTERAR CONTA
-              const ehExcluirConta =
-                /\b(excluir|apagar|remover|deletar)\b/.test(lower) &&
-                /\bconta\b/.test(lower) &&
-                !/\b(pagar|recorrente|parcelamento|financiamento)\b/.test(lower);
-
-              if (ehExcluirConta) {
-                const contaAlvo = localizarConta(texto);
-                if (!contaAlvo) {
-                  responderIA("⚠️ Não identifiquei qual conta você quer excluir.", {
-                    falarResposta,
-                    falaCurta: "Qual conta você quer excluir?",
-                  });
-                  return;
-                }
-                const idConta = contaAlvo.id ?? contaAlvo.uuid;
-                const colId = contaAlvo.id !== undefined ? "id" : "uuid";
-                const { error } = await supabase
-                  .from("accounts")
-                  .delete()
-                  .eq(colId, idConta)
-                  .eq("user_id", userId);
-
-                if (error) {
-                  responderIA(`❌ Não foi possível excluir "${contaAlvo.name}" (ela pode ter lançamentos ligados).`, {
-                    falarResposta,
-                    falaCurta: `Não consegui excluir ${contaAlvo.name}.`,
-                  });
-                  return;
-                }
-
-                await carregarContas();
-                responderIA(`🗑️ Conta "${contaAlvo.name}" excluída com sucesso.`, {
-                  falarResposta,
-                  falaCurta: `Conta ${contaAlvo.name} excluída.`,
-                });
-                return;
-              }
-
-              const ehAlterarSaldoConta =
-                /\b(alterar|ajustar|definir|mudar|atualizar)\b/.test(lower) &&
-                /\b(saldo|conta)\b/.test(lower);
-
-              if (ehAlterarSaldoConta) {
-                const contaAlvo = localizarConta(texto);
-                const novoSaldoNum = extrairValorNumerico(texto);
-                if (contaAlvo && novoSaldoNum >= 0 && /(?:r\$|\b\d+(?:[.,]\d{1,2})?\b)/.test(lower)) {
-                  const idConta = contaAlvo.id ?? contaAlvo.uuid;
-                  const colId = contaAlvo.id !== undefined ? "id" : "uuid";
-                  const { error } = await supabase
-                    .from("accounts")
-                    .update({ balance: novoSaldoNum })
-                    .eq(colId, idConta)
-                    .eq("user_id", userId);
-
-                  if (!error) {
-                    await carregarContas();
-                    responderIA(`✅ Saldo de "${contaAlvo.name}" atualizado para ${moeda(novoSaldoNum)}.`, {
-                      falarResposta,
-                      falaCurta: `Saldo de ${contaAlvo.name} atualizado para ${valorPorExtensoCurto(novoSaldoNum)}.`,
-                    });
-                    return;
-                  }
-                }
-              }
-
-              // 5. EXCLUIR CONTA RECORRENTE OU PARCELAMENTO
-              const ehExcluirRecorrente =
-                /\b(excluir|apagar|remover|cancelar)\b/.test(lower) &&
-                /\b(recorrente|parcelamento|financiamento|parcela|conta)\b/.test(lower);
-
-              if (ehExcluirRecorrente) {
-                const recorrentesPendentes = contasPagar.filter((b) => b.recurring);
-                const palavrasIgnorar = new Set([
-                  "excluir",
-                  "apagar",
-                  "remover",
-                  "cancelar",
-                  "conta",
-                  "recorrente",
-                  "parcelamento",
-                  "financiamento",
-                  "parcela",
-                  "as",
-                  "os",
-                  "do",
-                  "da",
-                  "de",
-                  "a",
-                  "o",
-                  "todos",
-                  "todas",
-                ]);
-                const termos = lower
-                  .split(/\s+/)
-                  .filter((w) => w.length > 2 && !palavrasIgnorar.has(w));
-
-                const alvo = recorrentesPendentes.find((b) => {
-                  const baseNorm = normalizarTexto(extrairNomeBaseRecorrente(b.description));
-                  return termos.some((t) => baseNorm.includes(t));
-                });
-
-                if (alvo) {
-                  const nomeBase = extrairNomeBaseRecorrente(alvo.description);
-                  const doGrupo = contasPagar.filter(
-                    (b) =>
-                      b.recurring &&
-                      normalizarTexto(extrairNomeBaseRecorrente(b.description)) ===
-                        normalizarTexto(nomeBase)
-                  );
-                  const ids = doGrupo.map((x) => x.id).filter(Boolean);
-                  if (ids.length) {
-                    await supabase.from("bills").delete().in("id", ids).eq("user_id", userId);
-                    await carregarContasPagar();
-                    responderIA(
-                      `🗑️ Removidos ${ids.length} lançamento(s) de "${nomeBase}".`,
-                      {
-                        falarResposta,
-                        falaCurta: `Removi ${nomeBase}.`,
-                      }
-                    );
-                    return;
-                  }
-                }
-              }
-
-              // 6. CADASTRAR SALÁRIO RECORRENTE (COM OU SEM TEMPO INDETERMINADO)
-              const ehSalarioRecorrente =
-                /\bsalario\b/.test(lower) &&
-                /\b(cadastrar|criar|programar|recorrente|todo\s+mes|toda\s+semana|15\s+em\s+15|quinzenal|mensal|semanal|indeterminado)\b/.test(
-                  lower
-                );
-
-              if (ehSalarioRecorrente) {
-                if (!contas.length) {
-                  responderIA("⚠️ Cadastre uma conta primeiro antes de programar um salário.", {
-                    falarResposta,
-                    falaCurta: "Cadastre uma conta primeiro.",
-                  });
-                  return;
-                }
-
-                const valorSal = extrairValorNumerico(texto);
-                if (!(valorSal > 0)) {
-                  responderIA(
-                    "⚠️ Informe o valor do salário.\nExemplos:\n• \"Cadastrar salário de 1800 todo mês por tempo indeterminado\"\n• \"Salário de 600 toda semana\"",
-                    {
-                      falarResposta,
-                      falaCurta: "Qual o valor do salário?",
-                    }
-                  );
-                  return;
-                }
-
-                let freq = "mensal";
-                if (/\b(15\s+em\s+15|quinzenal|quinzena)\b/.test(lower)) {
-                  freq = "quinzenal";
-                } else if (/\b(semanal|toda\s+semana|por\s+semana)\b/.test(lower)) {
-                  freq = "semanal";
-                }
-
-                const contaAlvo = encontrarContaPorTexto(texto, contas[0]);
-                const dataInicio = extrairDataDeTexto(texto);
-                const qtdMatch = lower.match(/(\d{1,2})\s*(?:ocorrencias|vezes|meses|semanas|ciclos)/);
-                const ehIndeterminado =
-                  !qtdMatch || /\b(indeterminado|sem\s+fim|tempo\s+indeterminado|continuo|contínuo)\b/.test(lower);
-                const qtd = qtdMatch ? Number(qtdMatch[1]) : 6;
-
-                const resSal = await registrarSalarioRecorrenteDados({
-                  titulo: "Salário",
-                  valor: valorSal,
-                  frequencia: freq,
-                  dataInicioStr: dataInicio,
-                  conta: contaAlvo,
-                  indeterminado: ehIndeterminado,
-                  ocorrencias: qtd,
-                });
-
-                if (!resSal.ok) {
-                  responderIA(`❌ ${resSal.erro}`, {
-                    falarResposta,
-                    falaCurta: "Não consegui cadastrar o salário.",
-                  });
-                  return;
-                }
-
-                responderIA(
-                  `💼 Salário recorrente cadastrado!\n• Valor: ${moeda(valorSal)}\n• Frequência: ${labelFrequenciaSalario(freq)}\n• Duração: ${
-                    ehIndeterminado ? "Tempo indeterminado" : `${qtd} ciclo(s)`
-                  }\n• Conta: ${contaAlvo.name}\n• Próxima data: ${formatarData(resSal.novoPlano.proximaData)}${
-                    resSal.creditadosAgora > 0
-                      ? `\n• Creditado agora: ${resSal.creditadosAgora}x (saldo: ${moeda(resSal.saldoAtualizado)})`
-                      : ""
-                  }`,
-                  {
-                    falarResposta,
-                    falaCurta: `Salário de ${valorPorExtensoCurto(valorSal)} cadastrado.`,
-                  }
-                );
-                return;
-              }
-
-              // 6B. CONSULTAR SALÁRIOS RECORRENTES
-              if (/\bsalario/.test(lower) && /\b(quais|meus|ver|listar|proximo|proxima|quando)\b/.test(lower)) {
-                if (!salariosRecorrentes.length) {
-                  responderIA("💼 Você não tem salários recorrentes cadastrados no momento.", {
-                    falarResposta,
-                    falaCurta: "Você não tem salários recorrentes cadastrados.",
-                  });
-                  return;
-                }
-                const linhasSal = salariosRecorrentes
-                  .map(
-                    (s) =>
-                      `• ${s.titulo}: ${moeda(s.valor)} (${labelFrequenciaSalario(s.frequencia)} • ${
-                        s.indeterminado ? "Tempo indeterminado" : `${s.ocorrencias} ciclo(s)`
-                      }) • ${s.account_name} • Próx.: ${formatarData(s.proximaData)}`
-                  )
-                  .join("\n");
-                const primeiro = salariosRecorrentes[0];
-                responderIA(`💼 Salários recorrentes:\n\n${linhasSal}`, {
-                  falarResposta,
-                  falaCurta: `Você tem ${salariosRecorrentes.length} salário recorrente. Próximo de ${valorPorExtensoCurto(primeiro.valor)} em ${formatarData(primeiro.proximaData)}.`,
-                });
-                return;
-              }
-
-              // 7. PERGUNTA QUANTO FALTA PARA PAGAR PARCELA / FINANCIAMENTO / CONTA
-              const ehPerguntaQuantoFaltaPagar =
-                /(?:quanto\s+falta|falta\s+quanto|da\s+pra\s+pagar|consigo\s+pagar|tenho\s+dinheiro\s+pra\s+pagar|saldo\s+pra\s+pagar|quanto\s+preciso)/.test(
-                  lower
-                ) &&
-                !/(?:criar|abrir|novo|nova|adicionar|cadastrar|gerar)/.test(lower);
-
-              if (ehPerguntaQuantoFaltaPagar) {
-                const palavrasIgnorar = new Set([
-                  "quanto",
-                  "falta",
-                  "pra",
-                  "para",
-                  "mim",
-                  "eu",
-                  "pagar",
-                  "quitar",
-                  "a",
-                  "o",
-                  "as",
-                  "os",
-                  "de",
-                  "do",
-                  "da",
-                  "dos",
-                  "das",
-                  "um",
-                  "uma",
-                  "proxima",
-                  "proximo",
-                  "parcela",
-                  "conta",
-                  "fatura",
-                  "valor",
-                  "dinheiro",
-                  "consigo",
-                  "tenho",
-                  "saldo",
-                  "meu",
-                  "minha",
-                  "esse",
-                  "essa",
-                  "este",
-                  "esta",
-                  "mes",
-                ]);
-
-                const termosBusca = lower
-                  .replace(/[?.,!]/g, "")
-                  .split(/\s+/)
-                  .filter((w) => w.length > 2 && !palavrasIgnorar.has(w));
-
-                let pendentesCorrespondentes = pendentes;
-                if (termosBusca.length > 0) {
-                  const filtradas = pendentes.filter((b) => {
-                    const descNorm = normalizarTexto(b.description);
-                    return termosBusca.some((t) => descNorm.includes(t));
-                  });
-                  if (filtradas.length > 0) {
-                    pendentesCorrespondentes = filtradas;
-                  }
-                }
-
-                if (lower.includes("fatura") || lower.includes("cartao")) {
-                  const faturasAbertas = faturas.filter((f) => f.status !== "paid");
-                  if (!faturasAbertas.length) {
-                    responderIA("✅ Você não possui faturas de cartão em aberto.", {
-                      falarResposta,
-                      falaCurta: `Você tem ${valorPorExtensoCurto(saldoAtual)} e nenhuma fatura aberta.`,
-                    });
-                    return;
-                  }
-                  const faturaAlvo = faturasAbertas[0];
-                  const valorFatura = Math.max(
-                    0,
-                    Number(faturaAlvo.total_amount || 0) - Number(faturaAlvo.paid_amount || 0)
-                  );
-                  const falta = Math.max(0, valorFatura - saldoAtual);
-                  const sobra = Math.max(0, saldoAtual - valorFatura);
-                  const statusTexto =
-                    falta > 0
-                      ? `⚠️ Faltam ${moeda(falta)} para completar a fatura.`
-                      : `✅ Você cobre a fatura e ainda sobram ${moeda(sobra)}.`;
-
-                  const falaCurtaFatura =
-                    falta > 0
-                      ? `Você tem ${valorPorExtensoCurto(saldoAtual)}, faltam ${valorPorExtensoCurto(falta)}.`
-                      : `Você tem ${valorPorExtensoCurto(saldoAtual)} e já cobre a fatura.`;
-
-                  responderIA(
-                    `💳 Fatura (${nomeCartaoPorId(faturaAlvo.card_id)}): ${moeda(valorFatura)} (Venc. ${formatarData(faturaAlvo.due_date)})\n• Seu saldo total: ${moeda(saldoAtual)}\n\n${statusTexto}`,
-                    {
-                      falarResposta,
-                      falaCurta: falaCurtaFatura,
-                    }
-                  );
-                  return;
-                }
-
-                if (pendentesCorrespondentes.length > 0) {
-                  const proxima = pendentesCorrespondentes[0];
-                  const valorProxima = Number(proxima.amount || 0);
-                  const nomeBase = extrairNomeBaseRecorrente(proxima.description);
-                  const todasDoMesmoGrupo = pendentes.filter(
-                    (b) =>
-                      normalizarTexto(extrairNomeBaseRecorrente(b.description)) ===
-                      normalizarTexto(nomeBase)
-                  );
-                  const somaTotalGrupo = todasDoMesmoGrupo.reduce(
-                    (acc, b) => acc + Number(b.amount || 0),
-                    0
-                  );
-
-                  const contaVinculada = contas.find(
-                    (c) => String(c.id ?? c.uuid) === String(proxima.account_id)
-                  );
-                  const saldoContaVinculada = Number(contaVinculada?.balance || 0);
-
-                  const faltaConsolidado = Math.max(0, valorProxima - saldoAtual);
-                  const sobraConsolidado = Math.max(0, saldoAtual - valorProxima);
-
-                  const comparacaoSaldo =
-                    faltaConsolidado > 0
-                      ? `⚠️ Faltam ${moeda(faltaConsolidado)} para pagar essa parcela (seu saldo total é ${moeda(saldoAtual)}).`
-                      : `✅ Você já cobre essa parcela! Sobram ${moeda(sobraConsolidado)} no seu saldo total.`;
-
-                  const falaCurtaParcela =
-                    faltaConsolidado > 0
-                      ? `Você tem ${valorPorExtensoCurto(saldoAtual)}, faltam ${valorPorExtensoCurto(faltaConsolidado)}.`
-                      : `Você tem ${valorPorExtensoCurto(saldoAtual)} e já cobre a parcela.`;
-
-                  const detalheConta =
-                    contaVinculada && contas.length > 1
-                      ? `\n• Saldo em ${contaVinculada.name}: ${moeda(saldoContaVinculada)}`
-                      : "";
-
-                  const detalheGrupo =
-                    todasDoMesmoGrupo.length > 1
-                      ? `\n• Restante de "${nomeBase}": ${todasDoMesmoGrupo.length}x (${moeda(somaTotalGrupo)})`
-                      : "";
-
-                  responderIA(
-                    `📊 ${proxima.description}\n• Valor da parcela: ${moeda(valorProxima)} (Venc. ${formatarData(proxima.due_date)})\n• Seu saldo atual: ${moeda(saldoAtual)}${detalheConta}\n\n${comparacaoSaldo}${detalheGrupo}`,
-                    {
-                      falarResposta,
-                      falaCurta: falaCurtaParcela,
-                    }
-                  );
-                  return;
-                }
-
-                responderIA(
-                  `✅ Nenhuma conta ou parcela pendente encontrada com esse nome.\nSeu saldo total atual é ${moeda(saldoAtual)}.`,
-                  {
-                    falarResposta,
-                    falaCurta: `Você tem ${valorPorExtensoCurto(saldoAtual)}. Nada pendente.`,
-                  }
-                );
-                return;
-              }
-
-              // 8. DESFAZER ÚLTIMO LANÇAMENTO
-              if (/\b(desfazer|estornar|apagar\s+ultim|cancelar\s+ultim)\b/.test(lower)) {
-                if (lower.includes("entrada") || lower.includes("recebimento") || lower.includes("salario")) {
-                  if (!entradas.length) {
-                    responderIA("⚠️ Não há nenhuma entrada para desfazer.", {
-                      falarResposta,
-                      falaCurta: "Sem entradas para desfazer.",
-                    });
-                    return;
-                  }
-                  const ultima = entradas[0];
-                  const ok = await desfazerEntrada(ultima, true);
-                  responderIA(
-                    ok
-                      ? `↩️ Entrada desfeita: "${ultima.description}" (${moeda(ultima.amount)}).`
-                      : "❌ Não foi possível desfazer a entrada.",
-                    {
-                      falarResposta,
-                      falaCurta: ok ? "Entrada desfeita." : "Não deu pra desfazer.",
-                    }
-                  );
-                  return;
-                }
-
-                if (!despesas.length) {
-                  responderIA("⚠️ Não há nenhuma saída para desfazer.", {
-                    falarResposta,
-                    falaCurta: "Sem saídas para desfazer.",
-                  });
-                  return;
-                }
-                const ultimaSaida = despesas[0];
-                const ok = await desfazerDespesa(ultimaSaida, true);
-                responderIA(
-                  ok
-                    ? `↩️ Saída desfeita: "${ultimaSaida.description}" (${moeda(ultimaSaida.amount)}).`
-                    : "❌ Não foi possível desfazer a saída.",
-                  {
-                    falarResposta,
-                    falaCurta: ok ? "Saída desfeita." : "Não deu pra desfazer.",
-                  }
-                );
-                return;
-              }
-
-              // 9. CRIAR NOVA CONTA
-              const ehCriarConta =
-                /\b(criar|abrir|adicionar|cadastrar|nova)\b/.test(lower) &&
-                /\bconta\b/.test(lower) &&
-                !/\b(pagar|recorrente|parcelamento|financiamento)\b/.test(lower);
-
-              if (ehCriarConta) {
-                let tipoNovo = "corrente";
-                if (/\b(dinheiro|especie|carteira)\b/.test(lower)) tipoNovo = "cash";
-                else if (/\b(poupanca|cofrinho|reserva)\b/.test(lower)) tipoNovo = "poupanca";
-
-                const saldoInicialMatch = texto.match(
-                  /(?:saldo(?:\s+inicial)?(?:\s+de)?|com)\s+(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)/i
-                );
-                const saldoInicialNum = saldoInicialMatch
-                  ? Number(saldoInicialMatch[1].replace(",", "."))
-                  : 0;
-
-                let nomeNovo = texto
-                  .replace(
-                    /^(?:por\s+favor\s+)?(?:criar|abrir|adicionar|cadastrar|nova)\s+(?:uma\s+)?conta\s*/i,
-                    ""
-                  )
-                  .replace(
-                    /(?:com\s+)?(?:saldo(?:\s+inicial)?(?:\s+de)?\s+)?(?:r\$\s*)?\d+(?:[.,]\d{1,2})?/gi,
-                    ""
-                  )
-                  .replace(/\b(corrente|poupanca|poupança)\b/gi, "")
-                  .replace(/\s+/g, " ")
-                  .trim();
-
-                if (!nomeNovo && tipoNovo === "cash") {
-                  nomeNovo = "Dinheiro em espécie";
-                }
-
-                if (!nomeNovo) {
-                  responderIA(
-                    "⚠️ Qual o nome da conta?\nExemplo: \"Abrir conta Nubank com saldo 200\".",
-                    {
-                      falarResposta,
-                      falaCurta: "Qual o nome da conta?",
-                    }
-                  );
-                  return;
-                }
-
-                const { error } = await supabase.from("accounts").insert({
-                  user_id: userId,
-                  name: capitalizar(nomeNovo),
-                  type: tipoNovo,
-                  balance: saldoInicialNum,
-                });
-
-                if (error) {
-                  responderIA(`❌ Erro ao criar conta: ${error.message}`, {
-                    falarResposta,
-                    falaCurta: "Erro ao criar conta.",
-                  });
-                  return;
-                }
-
-                await carregarContas();
-                responderIA(
-                  `✅ Conta "${capitalizar(nomeNovo)}" criada com saldo inicial de ${moeda(saldoInicialNum)}.`,
-                  {
-                    falarResposta,
-                    falaCurta: `Conta ${capitalizar(nomeNovo)} criada.`,
-                  }
-                );
-                return;
-              }
-
-              // 10. CRIAR CARTÃO DE CRÉDITO
-              const ehCriarCartao =
-                /\b(criar|adicionar|cadastrar|novo)\b/.test(lower) &&
-                /\bcartao\b/.test(lower);
-
-              if (ehCriarCartao) {
-                const limiteMatch = texto.match(
-                  /(?:limite(?:\s+de)?|com)\s+(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)/i
-                );
-                const fechMatch = lower.match(/fech(?:a|amento)\s+(?:dia\s+)?(\d{1,2})/);
-                const vencMatch = lower.match(/venc(?:e|imento)\s+(?:dia\s+)?(\d{1,2})/);
-
-                let nomeNovoCartao = texto
-                  .replace(
-                    /^(?:criar|adicionar|cadastrar|novo)\s+(?:um\s+)?cart[aã]o\s*/i,
-                    ""
-                  )
-                  .replace(
-                    /(?:com\s+)?limite(?:\s+de)?\s+(?:r\$\s*)?\d+(?:[.,]\d{1,2})?/gi,
-                    ""
-                  )
-                  .replace(/fech(?:a|amento)\s+(?:dia\s+)?\d{1,2}/gi, "")
-                  .replace(/venc(?:e|imento)\s+(?:dia\s+)?\d{1,2}/gi, "")
-                  .replace(/\s+/g, " ")
-                  .trim();
-
-                if (!nomeNovoCartao) {
-                  responderIA(
-                    "⚠️ Informe o nome e o limite do cartão.\nExemplo: \"Criar cartão Inter com limite 2500 fecha dia 5 vence dia 12\".",
-                    {
-                      falarResposta,
-                      falaCurta: "Qual o nome e limite do cartão?",
-                    }
-                  );
-                  return;
-                }
-
-                const limiteNum = limiteMatch ? Number(limiteMatch[1].replace(",", ".")) : 1000;
-
-                const { error } = await supabase.from("cards").insert({
-                  user_id: userId,
-                  name: capitalizar(nomeNovoCartao),
-                  credit_limit: limiteNum,
-                  available_limit: limiteNum,
-                  closing_day: fechMatch ? Number(fechMatch[1]) : 5,
-                  due_day: vencMatch ? Number(vencMatch[1]) : 12,
-                  color: "#ffffff",
-                  is_active: true,
-                });
-
-                if (error) {
-                  responderIA(`❌ Erro ao criar cartão: ${error.message}`, {
-                    falarResposta,
-                    falaCurta: "Erro ao criar cartão.",
-                  });
-                  return;
-                }
-
-                await carregarCartoes(userId);
-                responderIA(
-                  `💳 Cartão "${capitalizar(nomeNovoCartao)}" criado com limite de ${moeda(limiteNum)}.`,
-                  {
-                    falarResposta,
-                    falaCurta: `Cartão ${capitalizar(nomeNovoCartao)} criado.`,
-                  }
-                );
-                return;
-              }
-
-              // 11. CRIAR PARCELAMENTO / FINANCIAMENTO / CONTA RECORRENTE / A PAGAR
-              const ehCriarBillOuParcelamento =
-                /\b(criar|adicionar|cadastrar|agendar|lancar|gerar|novo|nova)\b/.test(lower) &&
-                /\b(parcelamento|financiamento|recorrente|conta\s+a\s+pagar|boleto|conta\s+fixa)\b/.test(
-                  lower
-                );
-
-              if (ehCriarBillOuParcelamento) {
-                if (!contas.length) {
-                  responderIA("⚠️ Cadastre uma conta primeiro.", {
-                    falarResposta,
-                    falaCurta: "Cadastre uma conta primeiro.",
-                  });
-                  return;
-                }
-
-                const contaAlvo = encontrarContaPorTexto(texto, contas[0]);
-                const idConta = contaAlvo.id ?? contaAlvo.uuid;
-                const dataVencStr = extrairDataDeTexto(texto);
-                const dataBase = new Date(`${dataVencStr}T00:00:00`);
-
-                const matchParcelas = lower.match(/(\d{1,3})\s*(?:x|parcelas|meses)/);
-                const matchParcelaInicial = lower.match(
-                  /(?:comecando\s+na|parcela\s+inicial|a\s+partir\s+da)\s*(?:parcela\s*)?(\d{1,3})/
-                );
-
-                const textoSemParcelas = texto
-                  .replace(/\d{1,3}\s*(?:x|parcelas|meses)/gi, "")
-                  .replace(
-                    /(?:come[çc]ando\s+na|parcela\s+inicial|a\s+partir\s+da)\s*(?:parcela\s*)?\d{1,3}/gi,
-                    ""
-                  )
-                  .replace(/\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?/g, "")
-                  .replace(/(?:dia|vencimento|vence)\s+\d{1,2}/gi, "");
-
-                const valorMensal = extrairValorNumerico(textoSemParcelas);
-                if (!(valorMensal > 0)) {
-                  responderIA(
-                    "⚠️ Não identifiquei o valor.\nExemplo: \"Criar parcelamento Moto 48x de 838,81 começando na parcela 10 dia 02/12\".",
-                    {
-                      falarResposta,
-                      falaCurta: "Qual o valor da parcela?",
-                    }
-                  );
-                  return;
-                }
-
-                let descLimpa = textoSemParcelas
-                  .replace(
-                    /^(?:criar|adicionar|cadastrar|agendar|lan[çc]ar|gerar|novo|nova)\s+(?:um\s+|uma\s+)?(?:parcelamento|financiamento|conta\s+recorrente|conta\s+a\s+pagar|boleto|conta\s+fixa)\s*(?:de|do|da)?\s*/i,
-                    ""
-                  )
-                  .replace(/(?:no\s+valor\s+de|de|valor)\s*(?:r\$\s*)?\d+(?:[.,]\d{1,2})?/gi, "")
-                  .replace(/(?:r\$\s*)?\d+(?:[.,]\d{1,2})?/gi, "")
-                  .trim();
-
-                descLimpa = limparDescricaoLancamento(descLimpa, contaAlvo.name) || "Conta agendada";
-                const descFinal = capitalizar(descLimpa);
-
-                const ehParcelamento =
-                  lower.includes("parcelamento") ||
-                  lower.includes("financiamento") ||
-                  Boolean(matchParcelas);
-
-                const ehRecorrente =
-                  ehParcelamento ||
-                  lower.includes("recorrente") ||
-                  lower.includes("fixa");
-
-                const registros = [];
-
-                if (ehParcelamento && matchParcelas) {
-                  const totalP = Math.min(120, Math.max(1, Number(matchParcelas[1])));
-                  const inicialP = matchParcelaInicial
-                    ? Math.min(totalP, Math.max(1, Number(matchParcelaInicial[1])))
-                    : 1;
-                  const qtdGerar = totalP - inicialP + 1;
-
-                  for (let i = 0; i < qtdGerar; i++) {
-                    const dt = adicionarMes(dataBase, i);
-                    registros.push({
-                      user_id: userId,
-                      account_id: idConta,
-                      description: `${descFinal} (${inicialP + i}/${totalP})`,
-                      amount: valorMensal,
-                      due_date: dataParaString(dt),
-                      status: "pending",
-                      recurring: true,
-                    });
-                  }
-                } else if (ehRecorrente) {
-                  const meses = matchParcelas ? Math.min(60, Math.max(1, Number(matchParcelas[1]))) : 12;
-                  for (let i = 0; i < meses; i++) {
-                    const dt = adicionarMes(dataBase, i);
-                    registros.push({
-                      user_id: userId,
-                      account_id: idConta,
-                      description: descFinal,
-                      amount: valorMensal,
-                      due_date: dataParaString(dt),
-                      status: "pending",
-                      recurring: true,
-                    });
-                  }
-                } else {
-                  registros.push({
-                    user_id: userId,
-                    account_id: idConta,
-                    description: descFinal,
-                    amount: valorMensal,
-                    due_date: dataVencStr,
-                    status: "pending",
-                    recurring: false,
-                  });
-                }
-
-                const { error } = await supabase.from("bills").insert(registros);
-                if (error) {
-                  responderIA(`❌ Erro ao salvar: ${error.message}`, {
-                    falarResposta,
-                    falaCurta: "Erro ao salvar.",
-                  });
-                  return;
-                }
-
-                await carregarContasPagar();
-                responderIA(
-                  `✅ ${
-                    registros.length > 1
-                      ? `${registros.length} parcelas criadas`
-                      : "Conta agendada"
-                  }: ${descFinal} (${moeda(valorMensal)} • 1º venc. ${formatarData(dataVencStr)}).`,
-                  {
-                    falarResposta,
-                    falaCurta:
-                      registros.length > 1
-                        ? `${registros.length} parcelas criadas.`
-                        : `Conta ${descFinal} agendada.`,
-                  }
-                );
-                return;
-              }
-
-              // 12. META (CRIAR, ADICIONAR QUALQUER VALOR OU CONSULTAR)
-              if (
-                /\bmeta/.test(lower) &&
-                /\b(criar|nova|adicionar|guardar|depositar|colocar|somar|aportar)\b/.test(lower)
-              ) {
-                const valorNum = extrairValorNumerico(texto);
-
-                if (
-                  /\b(adicionar|guardar|depositar|colocar|somar|aportar)\b/.test(lower) &&
-                  metas.length > 0 &&
-                  valorNum > 0
-                ) {
-                  const metaAlvo =
-                    metas.find((m) => lower.includes(normalizarTexto(m.titulo))) || metas[0];
-                  await atualizarMeta(metaAlvo.id, valorNum);
-                  const novoAtual = Number(metaAlvo.atual || 0) + valorNum;
-                  responderIA(
-                    `🎯 Adicionado ${moeda(valorNum)} à meta "${metaAlvo.titulo}" (${moeda(novoAtual)} / ${moeda(metaAlvo.alvo)}).`,
-                    {
-                      falarResposta,
-                      falaCurta: `Adicionei ${valorPorExtensoCurto(valorNum)} na meta ${metaAlvo.titulo}.`,
-                    }
-                  );
-                  return;
-                }
-
-                if (valorNum > 0) {
-                  const nomeMeta = texto
-                    .replace(/^(?:criar|nova|adicionar)\s+(?:uma\s+)?meta\s*(?:de|para|pra)?\s*/i, "")
-                    .replace(/(?:no\s+valor\s+de|de|valor)\s*(?:r\$\s*)?\d+(?:[.,]\d{1,2})?/gi, "")
-                    .replace(/(?:r\$\s*)?\d+(?:[.,]\d{1,2})?/gi, "")
-                    .trim();
-
-                  const tituloFinal = capitalizar(nomeMeta) || "Nova Meta";
-                  await criarMetaDados({ titulo: tituloFinal, alvo: valorNum, atual: 0 });
-                  responderIA(`🎯 Meta "${tituloFinal}" criada com objetivo de ${moeda(valorNum)}.`, {
-                    falarResposta,
-                    falaCurta: `Meta ${tituloFinal} criada.`,
-                  });
-                  return;
-                }
-              }
-
-              if (/\bmeta/.test(lower) && /\b(quais|minhas|ver|como\s+esta|quanto\s+falta|progresso)\b/.test(lower)) {
-                if (!metas.length) {
-                  responderIA("🎯 Você ainda não tem metas cadastradas.", {
-                    falarResposta,
-                    falaCurta: "Você não tem metas cadastradas.",
-                  });
-                  return;
-                }
-                const linhasMetas = metas
-                  .map((m) => {
-                    const pct = m.alvo > 0 ? ((Number(m.atual || 0) / Number(m.alvo)) * 100).toFixed(1) : "0.0";
-                    return `• ${m.titulo}: ${moeda(m.atual)} de ${moeda(m.alvo)} (${pct}%)`;
-                  })
-                  .join("\n");
-                const m1 = metas[0];
-                responderIA(`🎯 Suas metas:\n\n${linhasMetas}`, {
-                  falarResposta,
-                  falaCurta: `Na meta ${m1.titulo}, você tem ${valorPorExtensoCurto(m1.atual)} de ${valorPorExtensoCurto(m1.alvo)}.`,
-                });
-                return;
-              }
-
-              // 13. TRANSFERÊNCIA ENTRE CONTAS
-              const ehTransferencia =
-                /\b(transferir|transfere|transferencia|passar|mover|mandar)\b/.test(lower) &&
-                (/\b(?:de|da|do)\b/.test(lower) || /\b(?:para|pra|pro)\b/.test(lower));
-
-              if (ehTransferencia) {
-                const valorTransfNum = extrairValorNumerico(texto);
-                if (!(valorTransfNum > 0)) {
-                  responderIA("⚠️ Informe o valor da transferência. Ex: \"Transferir 50 do Nubank para dinheiro\".", {
-                    falarResposta,
-                    falaCurta: "Qual o valor da transferência?",
-                  });
-                  return;
-                }
-
-                if (contas.length < 2) {
-                  responderIA("⚠️ Cadastre pelo menos 2 contas para transferir entre elas.", {
-                    falarResposta,
-                    falaCurta: "Você precisa de pelo menos duas contas.",
-                  });
-                  return;
-                }
-
-                let origem = null;
-                let destino = null;
-
-                const matchOrigemDestino = lower.match(
-                  /(?:da|do|de)\s+(?:conta\s+)?(.+?)\s+(?:para|pra|pro)\s+(?:a\s+conta\s+|conta\s+)?(.+)/i
-                );
-
-                if (matchOrigemDestino) {
-                  origem = localizarConta(matchOrigemDestino[1]);
-                  destino = localizarConta(matchOrigemDestino[2], origem);
-                }
-
-                if (!origem || !destino) {
-                  const partesPara = lower.split(/\b(?:para|pra|pro)\b/);
-                  if (!origem && partesPara[0]) origem = localizarConta(partesPara[0]);
-                  if (!destino && partesPara[1]) destino = localizarConta(partesPara[1], origem);
-                }
-
-                if (!origem || !destino) {
-                  responderIA(
-                    `⚠️ Não identifiquei origem/destino. Contas: ${contas.map((c) => c.name).join(", ")}.`,
-                    {
-                      falarResposta,
-                      falaCurta: "Não entendi de qual conta para qual conta.",
-                    }
-                  );
-                  return;
-                }
-
-                const resultadoTransf = await executarTransferenciaDados(
-                  origem,
-                  destino,
-                  valorTransfNum,
-                  `Transferência: ${origem.name} → ${destino.name}`
-                );
-
-                if (!resultadoTransf.ok) {
-                  responderIA(`❌ ${resultadoTransf.erro}`, {
-                    falarResposta,
-                    falaCurta: "Não consegui transferir.",
-                  });
-                  return;
-                }
-
-                responderIA(
-                  `✅ Transferido ${moeda(valorTransfNum)} de ${origem.name} (${moeda(resultadoTransf.novoSaldoOrigem)}) para ${destino.name} (${moeda(resultadoTransf.novoSaldoDestino)}).`,
-                  {
-                    falarResposta,
-                    falaCurta: `Transferi ${valorPorExtensoCurto(valorTransfNum)} para ${destino.name}.`,
-                  }
-                );
-                return;
-              }
-
-              // 14. PAGAR CONTA / PARCELA / FATURA
-              const ehComandoPagarContaExistente =
-                /^(?:pagar|quitar|baixar|paguei\s+a\s+conta|paguei\s+o\s+financiamento|paguei\s+a\s+parcela|paguei\s+a\s+fatura)\b/.test(
-                  lower
-                ) ||
-                (/\bpagar\b/.test(lower) && !/\bpagar\s+(?:r\$\s*)?\d/.test(lower));
-
-              if (ehComandoPagarContaExistente) {
-                const descontoMatch = lower.match(/desconto\s+(?:de\s+)?(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)/);
-                const descontoNum = descontoMatch ? Number(descontoMatch[1].replace(",", ".")) : 0;
-
-                if (lower.includes("fatura")) {
-                  const faturasAbertas = faturas.filter((f) => f.status !== "paid");
-                  if (!faturasAbertas.length) {
-                    responderIA("✅ Não há faturas em aberto para pagar.", {
-                      falarResposta,
-                      falaCurta: "Nenhuma fatura em aberto.",
-                    });
-                    return;
-                  }
-                  const cardAlvo = localizarCartao(texto, null);
-                  const faturaAlvo =
-                    (cardAlvo &&
-                      faturasAbertas.find(
-                        (f) => String(f.card_id) === String(getCardId(cardAlvo))
-                      )) ||
-                    faturasAbertas[0];
-
-                  const contaPagadora = encontrarContaPorTexto(texto, contas[0]);
-                  if (!contaPagadora) {
-                    responderIA("⚠️ Cadastre uma conta bancária para pagar a fatura.", {
-                      falarResposta,
-                      falaCurta: "Cadastre uma conta primeiro.",
-                    });
-                    return;
-                  }
-
-                  const restante = Math.max(
-                    0,
-                    Number(faturaAlvo.total_amount || 0) - Number(faturaAlvo.paid_amount || 0)
-                  );
-                  const idConta = contaPagadora.id ?? contaPagadora.uuid;
-                  const colId = contaPagadora.id !== undefined ? "id" : "uuid";
-                  const novoSaldo = Number(contaPagadora.balance || 0) - restante;
-
-                  await supabase.from("accounts").update({ balance: novoSaldo }).eq(colId, idConta);
-                  await supabase
-                    .from("invoices")
-                    .update({ paid_amount: Number(faturaAlvo.total_amount || 0), status: "paid" })
-                    .eq("id", faturaAlvo.id);
-
-                  const { data: comprasDaFatura } = await supabase
-                    .from("card_purchases")
-                    .select("id")
-                    .eq("invoice_id", faturaAlvo.id);
-
-                  if (comprasDaFatura?.length) {
-                    await supabase
-                      .from("card_installments")
-                      .update({ status: "paid" })
-                      .in(
-                        "purchase_id",
-                        comprasDaFatura.map((c) => c.id)
-                      )
-                      .eq("due_date", faturaAlvo.due_date);
-                  }
-
-                  await carregarContas();
-                  await carregarCartoes(userId);
-                  await carregarFaturas();
-                  await carregarParcelas();
-
-                  responderIA(
-                    `✅ Fatura de ${nomeCartaoPorId(faturaAlvo.card_id)} paga (${moeda(restante)}) em ${contaPagadora.name}. Saldo: ${moeda(novoSaldo)}.`,
-                    {
-                      falarResposta,
-                      falaCurta: `Fatura paga. Saldo de ${valorPorExtensoCurto(novoSaldo)}.`,
-                    }
-                  );
-                  return;
-                }
-
-                const palavrasIgnorar = new Set([
-                  "pagar",
-                  "paguei",
-                  "quitar",
-                  "baixar",
-                  "a",
-                  "o",
-                  "as",
-                  "os",
-                  "de",
-                  "do",
-                  "da",
-                  "conta",
-                  "parcela",
-                  "proxima",
-                  "com",
-                  "desconto",
-                  "no",
-                  "na",
-                  "pelo",
-                  "pela",
-                ]);
-
-                const termos = lower
-                  .replace(/desconto\s+(?:de\s+)?(?:r\$\s*)?\d+(?:[.,]\d{1,2})?/g, "")
-                  .split(/\s+/)
-                  .filter((w) => w.length > 2 && !palavrasIgnorar.has(w));
-
-                const billAlvo =
-                  pendentes.find((b) => {
-                    const descNorm = normalizarTexto(b.description);
-                    return termos.some((t) => descNorm.includes(t));
-                  }) || (termos.length === 0 ? pendentes[0] : null);
-
-                if (!billAlvo) {
-                  responderIA("⚠️ Não encontrei nenhuma conta pendente com esse nome.", {
-                    falarResposta,
-                    falaCurta: "Não achei conta pendente com esse nome.",
-                  });
-                  return;
-                }
-
-                const contaOverride = localizarConta(texto);
-                const resPag = await executarPagamentoBillDados(billAlvo, descontoNum, contaOverride);
-
-                if (!resPag.ok) {
-                  responderIA(`❌ ${resPag.erro}`, {
-                    falarResposta,
-                    falaCurta: "Não consegui pagar.",
-                  });
-                  return;
-                }
-
-                responderIA(
-                  `✅ Pago "${billAlvo.description}" (${moeda(resPag.valorFinal)}) em ${resPag.contaNome}. Saldo: ${moeda(resPag.novoSaldo)}.`,
-                  {
-                    falarResposta,
-                    falaCurta: `Pago. Saldo de ${valorPorExtensoCurto(resPag.novoSaldo)}.`,
-                  }
-                );
-                return;
-              }
-
-              // 15. COMPRA NO CARTÃO
-              const ehCompraCartao =
-                /\b(comprei|gastei|passar|passei|lancar)\b/.test(lower) &&
-                (/\bcartao\b/.test(lower) ||
-                  /\bcredito\b/.test(lower) ||
-                  /\b\d{1,2}\s*x\b/.test(lower) ||
-                  /\bparcelad[oa]\b/.test(lower));
-
-              if (ehCompraCartao && cartoes.length > 0) {
-                const cartaoAlvo = localizarCartao(texto, cartoes[0]);
-                const parcMatch = lower.match(/(\d{1,2})\s*(?:x|vezes|parcelas)/);
-                const qtdParcelas = parcMatch ? Math.max(1, Number(parcMatch[1])) : 1;
-
-                const textoSemParc = texto.replace(/\d{1,2}\s*(?:x|vezes|parcelas)/gi, "");
-                const valorCompraNum = extrairValorNumerico(textoSemParc);
-
-                if (valorCompraNum > 0) {
-                  let descCompra = textoSemParc
-                    .replace(/^(?:comprei|gastei|passei|passar|lan[çc]ar)\s+/i, "")
-                    .replace(/(?:de|no\s+valor\s+de)?\s*(?:r\$\s*)?\d+(?:[.,]\d{1,2})?/gi, "")
-                    .replace(/\b(?:no|na|pelo|via)?\s*cart[aã]o\b/gi, "")
-                    .replace(/\b(?:no\s+)?cr[eé]dito\b/gi, "")
-                    .replace(/\b(?:em|parcelado\s+em)\b/gi, "")
-                    .trim();
-
-                  if (cartaoAlvo?.name) {
-                    descCompra = limparDescricaoLancamento(descCompra, cartaoAlvo.name);
-                  }
-                  const descFinal = capitalizar(descCompra) || "Compra no cartão";
-
-                  const resCompra = await executarCompraCartaoDados({
-                    cartao: cartaoAlvo,
-                    descricao: descFinal,
-                    valor: valorCompraNum,
-                    dataStr: hojeStr,
-                    totalParcelas: qtdParcelas,
-                    observacao: "OR IA",
-                  });
-
-                  if (!resCompra.ok) {
-                    responderIA(`❌ ${resCompra.erro}`, {
-                      falarResposta,
-                      falaCurta: "Não deu pra lançar no cartão.",
-                    });
-                    return;
-                  }
-
-                  responderIA(
-                    `💳 "${descFinal}" (${moeda(valorCompraNum)} em ${qtdParcelas}x de ${moeda(resCompra.valorParcela)}) lançado no ${cartaoAlvo.name}.`,
-                    {
-                      falarResposta,
-                      falaCurta: `Lancei ${valorPorExtensoCurto(valorCompraNum)} no ${cartaoAlvo.name}.`,
-                    }
-                  );
-                  return;
-                }
-              }
-
-              // 16. CONSULTAS E DIAGNÓSTICO
+              // 5. Consultas de saldo, metas, contas e resumo
+              const contaEspecifica = localizarConta(texto);
               let resposta = "";
               let falaCurta = "";
 
-              const contaEspecifica = localizarConta(texto);
-
-              if (contaEspecifica && !/\b(transferir|passar|mover|mandar|pagar|gastei|recebi)\b/.test(lower)) {
+              if (
+                contaEspecifica &&
+                !/\b(transferir|passar|mover|mandar|pagar|gastei|recebi)\b/.test(lower)
+              ) {
                 const saldoEspecifico = Number(contaEspecifica.balance || 0);
-                resposta = `💰 Conta ${contaEspecifica.name}\n• Saldo atual: ${moeda(saldoEspecifico)}\n• Saldo consolidado total: ${moeda(saldoAtual)}`;
-                falaCurta = `Na conta ${contaEspecifica.name} você tem ${valorPorExtensoCurto(saldoEspecifico)}.`;
-              } else if (lower.includes("saldo") || lower.includes("quanto eu tenho") || lower.includes("contas")) {
+                resposta = `💰 Conta ${contaEspecifica.name}\n• Saldo atual: ${moeda(
+                  saldoEspecifico
+                )}\n• Saldo consolidado total: ${moeda(saldoAtual)}`;
+                falaCurta = `Na conta ${contaEspecifica.name} você tem ${valorPorExtensoCurto(
+                  saldoEspecifico
+                )}.`;
+              } else if (
+                /\b(meta|metas|objetivo|guardar)\b/.test(lower) &&
+                metas.length > 0
+              ) {
+                const linhasMetas = metas
+                  .map((m) => {
+                    const pct =
+                      Number(m.alvo || 0) > 0
+                        ? Math.min(100, (Number(m.atual || 0) / Number(m.alvo)) * 100)
+                        : 0;
+                    return `• ${m.titulo}: ${moeda(m.atual)} / ${moeda(m.alvo)} (${pct.toFixed(
+                      0
+                    )}%)`;
+                  })
+                  .join("\n");
+                resposta = `🎯 Suas metas\n\n${linhasMetas}`;
+                falaCurta = `Você tem ${metas.length} meta${metas.length > 1 ? "s" : ""} cadastrada${
+                  metas.length > 1 ? "s" : ""
+                }.`;
+              } else if (
+                /\b(conta a pagar|contas a pagar|boleto|vencimento|pendente|pagar)\b/.test(
+                  lower
+                )
+              ) {
+                if (pendentes.length === 0) {
+                  resposta = "✅ Você não tem contas pendentes no momento.";
+                  falaCurta = "Você não tem contas pendentes no momento.";
+                } else {
+                  const listaPend = pendentes
+                    .slice(0, 6)
+                    .map(
+                      (b) =>
+                        `• ${b.description}: ${moeda(b.amount)} (${formatarData(b.due_date)})`
+                    )
+                    .join("\n");
+                  resposta = `📅 Próximas contas a pagar (${moeda(totalPendentes)})\n\n${listaPend}`;
+                  falaCurta = `Você tem ${pendentes.length} conta${
+                    pendentes.length > 1 ? "s" : ""
+                  } pendente${pendentes.length > 1 ? "s" : ""}, somando ${valorPorExtensoCurto(
+                    totalPendentes
+                  )}.`;
+                }
+              } else if (
+                lower.includes("saldo") ||
+                lower.includes("quanto eu tenho") ||
+                lower.includes("contas")
+              ) {
                 const listaContas = contas.length
                   ? contas.map((c) => `• ${c.name}: ${moeda(c.balance)}`).join("\n")
                   : "• Nenhuma conta cadastrada.";
                 resposta = `📊 Saldo consolidado: ${moeda(saldoAtual)}\n\n${listaContas}`;
                 falaCurta = `Você tem ${valorPorExtensoCurto(saldoAtual)}.`;
-              } else if (lower.includes("cartao") || lower.includes("fatura") || lower.includes("limite")) {
-                const abertas = faturas.filter((f) => f.status !== "paid");
-                const totalFaturasAbertas = abertas.reduce(
-                  (acc, f) =>
-                    acc + Math.max(0, Number(f.total_amount || 0) - Number(f.paid_amount || 0)),
-                  0
-                );
-                const listaCartoes = cartoes.length
-                  ? cartoes
-                      .map((c) => `• ${c.name}: Disp. ${moeda(c.available_limit)} / ${moeda(c.credit_limit)}`)
-                      .join("\n")
-                  : "• Nenhum cartão cadastrado.";
-                resposta = `💳 Limite disponível: ${moeda(limiteDisp)} de ${moeda(limiteTotal)} • Faturas abertas: ${moeda(totalFaturasAbertas)}\n\n${listaCartoes}`;
-                falaCurta = `Limite disponível de ${valorPorExtensoCurto(limiteDisp)}. Faturas em ${valorPorExtensoCurto(totalFaturasAbertas)}.`;
-              } else if (
-                lower.includes("pagar") ||
-                lower.includes("vencimento") ||
-                lower.includes("recorrente") ||
-                lower.includes("parcela") ||
-                lower.includes("financiamento")
-              ) {
-                const pendentesMes = pendentes.filter((b) =>
-                  String(b.due_date || "").startsWith(mesAtual)
-                );
-                const totalMes = pendentesMes.reduce((acc, b) => acc + Number(b.amount || 0), 0);
-                const proximas = pendentes
-                  .slice(0, 5)
-                  .map((b) => `• ${b.description}: ${moeda(b.amount)} (${formatarData(b.due_date)})`)
-                  .join("\n");
-
-                resposta = `📅 Saldo: ${moeda(saldoAtual)} • Mês (${formatarMesAno(mesAtual)}): ${moeda(totalMes)} • Geral: ${moeda(totalPendentes)}\n\n${proximas || "• Nada pendente."}`;
-                falaCurta = `Você tem ${valorPorExtensoCurto(saldoAtual)} e ${valorPorExtensoCurto(totalMes)} pendentes no mês.`;
               } else {
                 const pendentesMes = pendentes.filter((b) =>
                   String(b.due_date || "").startsWith(mesAtual)
                 );
-                const totalMes = pendentesMes.reduce((acc, b) => acc + Number(b.amount || 0), 0);
+                const totalMes = pendentesMes.reduce(
+                  (acc, b) => acc + Number(b.amount || 0),
+                  0
+                );
                 const diferenca = saldoAtual - totalMes;
 
-                resposta = `🤖 Resumo OR IA\n\n• Saldo atual: ${moeda(saldoAtual)}\n• Entradas: ${moeda(entTotal)} • Saídas: ${moeda(saiTotal)}\n• Pendente no mês: ${moeda(totalMes)}\n• ${
+                resposta = `🤖 Resumo OR IA\n\n• Saldo atual: ${moeda(
+                  saldoAtual
+                )}\n• Entradas: ${moeda(entTotal)} • Saídas: ${moeda(
+                  saiTotal
+                )}\n• Pendente no mês: ${moeda(totalMes)}\n• ${
                   diferenca < 0
                     ? `Faltam ${moeda(Math.abs(diferenca))} para cobrir o mês.`
                     : `Diferença no mês: +${moeda(diferenca)}.`
                 }`;
                 falaCurta =
                   diferenca < 0
-                    ? `Você tem ${valorPorExtensoCurto(saldoAtual)} e faltam ${valorPorExtensoCurto(Math.abs(diferenca))} no mês.`
-                    : `Você tem ${valorPorExtensoCurto(saldoAtual)} e sobram ${valorPorExtensoCurto(diferenca)} no mês.`;
+                    ? `Você tem ${valorPorExtensoCurto(
+                        saldoAtual
+                      )} e faltam ${valorPorExtensoCurto(Math.abs(diferenca))} no mês.`
+                    : `Você tem ${valorPorExtensoCurto(
+                        saldoAtual
+                      )} e sobram ${valorPorExtensoCurto(diferenca)} no mês.`;
               }
 
               responderIA(resposta, { falarResposta, falaCurta });
@@ -5078,7 +3898,10 @@
             const registros = [];
 
             if (tipoRecorrencia === "parcelamento") {
-              const totalParcelas = Math.min(120, Math.max(1, Number(totalParcelasFinanciamento) || 1));
+              const totalParcelas = Math.min(
+                120,
+                Math.max(1, Number(totalParcelasFinanciamento) || 1)
+              );
               const parcelaInicial = Math.min(
                 totalParcelas,
                 Math.max(1, Number(parcelaInicialRecorrente) || 1)
@@ -5100,7 +3923,10 @@
                 });
               }
             } else {
-              const totalMeses = Math.min(60, Math.max(1, Number(quantidadeMesesRecorrente) || 1));
+              const totalMeses = Math.min(
+                60,
+                Math.max(1, Number(quantidadeMesesRecorrente) || 1)
+              );
 
               for (let i = 0; i < totalMeses; i++) {
                 const dataParcela = adicionarMes(dataBase, i);
@@ -5135,8 +3961,7 @@
 
           function editarContaRecorrente(item) {
             const indiceConta = contas.findIndex(
-              (conta) =>
-                String(conta.id ?? conta.uuid) === String(item.account_id)
+              (conta) => String(conta.id ?? conta.uuid) === String(item.account_id)
             );
 
             setRecorrenteEditando(item);
@@ -5199,7 +4024,9 @@
             });
 
             await carregarContasPagar();
-            alert(`Todos os ${ids.length} lançamento(s) de "${grupo.nomeBase}" foram excluídos.`);
+            alert(
+              `Todos os ${ids.length} lançamento(s) de "${grupo.nomeBase}" foram excluídos.`
+            );
           }
 
           function alternarGrupoExpandido(chave) {
@@ -5255,7 +4082,9 @@
               setDescontoPagamento("");
               alert(
                 res.desconto > 0
-                  ? `Conta paga com desconto! Valor pago: ${moeda(res.valorFinal)} (economia de ${moeda(res.desconto)}).`
+                  ? `Conta paga com desconto! Valor pago: ${moeda(
+                      res.valorFinal
+                    )} (economia de ${moeda(res.desconto)}).`
                   : "Conta paga com sucesso!"
               );
             } finally {
@@ -5569,19 +4398,160 @@
               return;
             }
 
-            const res = await executarCompraCartaoDados({
-              cartao,
-              descricao: descricaoCompra,
-              valor: valorCompra,
-              dataStr: dataCompra,
-              totalParcelas: totalParcelasCompra,
-              observacao: observacaoCompra,
-            });
+            const idCartao = getCardId(cartao);
+            const valorNum = Number(valorCompra || 0);
+            const qtdParcelas = Math.max(1, Number(totalParcelasCompra) || 1);
 
-            if (!res.ok) {
-              alert(res.erro);
+            if (!isUuid(idCartao) || valorNum <= 0) {
+              alert("Dados inválidos para compra no cartão.");
               return;
             }
+
+            const limiteDisponivelAtual = Number(
+              cartao.available_limit ?? cartao.credit_limit ?? 0
+            );
+
+            if (valorNum > limiteDisponivelAtual) {
+              alert(
+                `Limite insuficiente no cartão ${cartao.name}. Disponível: ${moeda(
+                  limiteDisponivelAtual
+                )}.`
+              );
+              return;
+            }
+
+            const valorParcela = valorNum / qtdParcelas;
+            const primeiraFaturaDados = calcularFatura(cartao, dataCompra);
+            const faturasCompra = [];
+
+            for (let i = 1; i <= qtdParcelas; i++) {
+              const referencia = adicionarMes(
+                new Date(`${primeiraFaturaDados.referenceMonth}T00:00:00`),
+                i - 1
+              );
+              const fechamento = adicionarMes(
+                new Date(`${primeiraFaturaDados.closingDate}T00:00:00`),
+                i - 1
+              );
+              const vencimento = adicionarMes(
+                new Date(`${primeiraFaturaDados.dueDate}T00:00:00`),
+                i - 1
+              );
+
+              const dadosFatura = {
+                referenceMonth: `${referencia.getFullYear()}-${String(
+                  referencia.getMonth() + 1
+                ).padStart(2, "0")}-01`,
+                closingDate: dataParaString(fechamento),
+                dueDate: dataParaString(vencimento),
+              };
+
+              let { data: fatura, error: erroBusca } = await supabase
+                .from("invoices")
+                .select(
+                  "id, user_id, card_id, reference_month, closing_date, due_date, total_amount, paid_amount, status"
+                )
+                .eq("user_id", userId)
+                .eq("card_id", idCartao)
+                .eq("reference_month", dadosFatura.referenceMonth)
+                .maybeSingle();
+
+              if (erroBusca) {
+                alert(erroBusca.message);
+                return;
+              }
+
+              if (!fatura) {
+                const resultado = await supabase
+                  .from("invoices")
+                  .insert({
+                    user_id: userId,
+                    card_id: idCartao,
+                    reference_month: dadosFatura.referenceMonth,
+                    closing_date: dadosFatura.closingDate,
+                    due_date: dadosFatura.dueDate,
+                    total_amount: 0,
+                    paid_amount: 0,
+                    status: "open",
+                  })
+                  .select(
+                    "id, user_id, card_id, reference_month, closing_date, due_date, total_amount, paid_amount, status"
+                  )
+                  .single();
+
+                if (resultado.error) {
+                  alert(resultado.error.message);
+                  return;
+                }
+                fatura = resultado.data;
+              }
+
+              faturasCompra.push({ fatura, valorParcela });
+            }
+
+            const idFaturaPrincipal = faturasCompra[0]?.fatura?.id;
+            const dadosCompra = {
+              user_id: userId,
+              card_id: idCartao,
+              invoice_id: idFaturaPrincipal,
+              description: descricaoCompra,
+              amount: valorNum,
+              purchase_date: dataCompra,
+              total_installments: qtdParcelas,
+              current_installment: 1,
+            };
+            if (observacaoCompra?.trim()) {
+              dadosCompra.notes = observacaoCompra.trim();
+            }
+
+            const { data: compraCriada, error: erroCompra } = await supabase
+              .from("card_purchases")
+              .insert(dadosCompra)
+              .select("*")
+              .single();
+
+            if (erroCompra) {
+              alert(erroCompra.message);
+              return;
+            }
+
+            const listaParcelas = faturasCompra.map(({ fatura, valorParcela }, index) => ({
+              user_id: userId,
+              purchase_id: compraCriada.id,
+              installment_number: index + 1,
+              total_installments: qtdParcelas,
+              amount: valorParcela,
+              due_date: fatura.due_date,
+              status: "pending",
+            }));
+
+            const { error: erroParcelas } = await supabase
+              .from("card_installments")
+              .insert(listaParcelas);
+
+            if (erroParcelas) {
+              await supabase
+                .from("card_purchases")
+                .delete()
+                .eq("id", compraCriada.id)
+                .eq("user_id", userId);
+              alert(erroParcelas.message);
+              return;
+            }
+
+            for (const { fatura, valorParcela } of faturasCompra) {
+              const novoTotal = Number(fatura.total_amount || 0) + valorParcela;
+              await supabase
+                .from("invoices")
+                .update({ total_amount: novoTotal })
+                .eq("id", fatura.id)
+                .eq("user_id", userId);
+            }
+
+            await carregarCartoes(userId);
+            await carregarCompras();
+            await carregarParcelas();
+            await carregarFaturas();
 
             setDescricaoCompra("");
             setValorCompra("");
@@ -5751,7 +4721,8 @@
 
           const gruposRecorrentes = Object.values(
             contasRecorrentesFiltradas.reduce((acc, item) => {
-              const nomeBase = extrairNomeBaseRecorrente(item.description) || "Conta recorrente";
+              const nomeBase =
+                extrairNomeBaseRecorrente(item.description) || "Conta recorrente";
               const chave = `${String(item.account_id || "")}__${nomeBase.toLowerCase()}`;
               if (!acc[chave]) {
                 acc[chave] = {
@@ -5778,12 +4749,16 @@
           };
 
           const nomeContaPorId = (id) => {
-            const c = contas.find((item) => String(item.id ?? item.uuid) === String(id));
+            const c = contas.find(
+              (item) => String(item.id ?? item.uuid) === String(id)
+            );
             return c ? c.name : "Conta removida";
           };
 
           const nomeCartaoPorId = (id) => {
-            const c = cartoes.find((item) => String(getCardId(item)) === String(id));
+            const c = cartoes.find(
+              (item) => String(getCardId(item)) === String(id)
+            );
             return c ? c.name : "Cartão";
           };
 
@@ -5880,14 +4855,23 @@
                           {formatarData(contaPagamentoModal.due_date)}
                         </p>
 
-                        <form onSubmit={confirmarPagamentoConta} style={{ display: "grid", gap: 12 }}>
+                        <form
+                          onSubmit={confirmarPagamentoConta}
+                          style={{ display: "grid", gap: 12 }}
+                        >
                           <div className="manual-box">
                             <div style={{ display: "flex", justifyContent: "space-between" }}>
                               <span>Valor original:</span>
                               <strong>{moeda(valorOriginalModal)}</strong>
                             </div>
                             {descontoModalNum > 0 && (
-                              <div style={{ display: "flex", justifyContent: "space-between", color: "#4ade80" }}>
+                              <div
+                                style={{
+                                  display: "flex",
+                                  justifyContent: "space-between",
+                                  color: "#4ade80",
+                                }}
+                              >
                                 <span>Desconto aplicado:</span>
                                 <strong>- {moeda(descontoModalNum)}</strong>
                               </div>
@@ -6033,9 +5017,19 @@
                         {mostrarManual && (
                           <div className="settings-section">
                             <div className="manual-box">
-                              <div><strong>1. Modo Voz Contínuo:</strong> Toque no botão no canto inferior direito para conversar sem tocar na tela até encerrar.</div>
-                              <div><strong>2. Salário por tempo indeterminado:</strong> Marque "Tempo indeterminado" em Entradas ou peça à OR IA sem definir quantidade de ciclos.</div>
-                              <div><strong>3. Metas com qualquer valor:</strong> Digite qualquer valor no campo de aporte de cada meta ou fale "Guardar 350 na meta...".</div>
+                              <div>
+                                <strong>1. Modo Voz Contínuo:</strong> Toque no botão no canto
+                                inferior direito para conversar sem tocar na tela até encerrar.
+                              </div>
+                              <div>
+                                <strong>2. Pronto para usar:</strong> Fale ou digite gastos,
+                                entradas, transferências, metas ou peça seu saldo direto na OR IA.
+                              </div>
+                              <div>
+                                <strong>3. Metas com qualquer valor:</strong> Digite qualquer valor
+                                no campo de aporte de cada meta ou fale &quot;Guardar 300 na
+                                meta...&quot;.
+                              </div>
                             </div>
                           </div>
                         )}
@@ -6180,10 +5174,17 @@
                                       <div>
                                         <strong>{c.description}</strong>
                                         <small>
-                                          {formatarData(c.due_date)} • {nomeContaPorId(c.account_id)}
+                                          {formatarData(c.due_date)} •{" "}
+                                          {nomeContaPorId(c.account_id)}
                                         </small>
                                       </div>
-                                      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                                      <div
+                                        style={{
+                                          display: "flex",
+                                          gap: 8,
+                                          alignItems: "center",
+                                        }}
+                                      >
                                         <strong>{exibirValor(c.amount)}</strong>
                                         <button
                                           type="button"
@@ -6210,10 +5211,16 @@
                               <button type="button" onClick={() => setActive("Entradas")}>
                                 + Cadastrar salário recorrente
                               </button>
-                              <button type="button" onClick={() => setActive("Transferências")}>
+                              <button
+                                type="button"
+                                onClick={() => setActive("Transferências")}
+                              >
                                 ⇄ Transferir entre contas
                               </button>
-                              <button type="button" onClick={() => setActive("Contas recorrentes")}>
+                              <button
+                                type="button"
+                                onClick={() => setActive("Contas recorrentes")}
+                              >
                                 + Parcelamentos e contas fixas
                               </button>
                               <button type="button" onClick={() => setActive("Cartões")}>
@@ -6229,10 +5236,17 @@
                       <div className="panel">
                         <div className="panel-title">
                           <div>
-                            <span>CONVERSA POR VOZ EM TEMPO REAL</span>
+                            <span>ASSISTENTE INTELIGENTE + VOZ</span>
                             <h2>OR IA</h2>
                           </div>
-                          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                          <div
+                            style={{
+                              display: "flex",
+                              gap: 8,
+                              alignItems: "center",
+                              flexWrap: "wrap",
+                            }}
+                          >
                             <button
                               type="button"
                               className={`jarvis-btn ${modoJarvisAtivo ? "active" : ""}`}
@@ -6259,7 +5273,7 @@
                                     id: Date.now(),
                                     autor: "ia",
                                     texto:
-                                      "Conversa limpa. Ative o Modo Voz para conversar continuamente ou digite abaixo.",
+                                      "Conversa limpa. Fale ou digite o que você quer registrar ou consultar.",
                                   },
                                 ])
                               }
@@ -6312,7 +5326,9 @@
                           <button
                             type="button"
                             className="ia-chip"
-                            onClick={() => processarComandoIA("Quais contas e parcelas tenho a pagar?")}
+                            onClick={() =>
+                              processarComandoIA("Quais contas tenho a pagar?")
+                            }
                           >
                             Próximas contas
                           </button>
@@ -6322,7 +5338,9 @@
                           {mensagensIA.map((m) => (
                             <div
                               key={m.id}
-                              className={`ia-msg ${m.autor === "user" ? "ia-msg-user" : "ia-msg-bot"}`}
+                              className={`ia-msg ${
+                                m.autor === "user" ? "ia-msg-user" : "ia-msg-bot"
+                              }`}
                             >
                               {m.texto}
                             </div>
@@ -6459,7 +5477,14 @@
                                     <strong>{c.name}</strong>
                                     <small>{labelTipoConta(c.type)}</small>
                                   </div>
-                                  <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                                  <div
+                                    style={{
+                                      display: "flex",
+                                      gap: 8,
+                                      alignItems: "center",
+                                      flexWrap: "wrap",
+                                    }}
+                                  >
                                     <strong>{exibirValor(c.balance)}</strong>
                                     <button
                                       type="button"
@@ -6601,13 +5626,21 @@
                             <div className="field">
                               <label>DURAÇÃO</label>
                               <select
-                                value={tempoIndeterminadoSalario ? "indeterminado" : "definido"}
+                                value={
+                                  tempoIndeterminadoSalario ? "indeterminado" : "definido"
+                                }
                                 onChange={(e) =>
-                                  setTempoIndeterminadoSalario(e.target.value === "indeterminado")
+                                  setTempoIndeterminadoSalario(
+                                    e.target.value === "indeterminado"
+                                  )
                                 }
                               >
-                                <option value="indeterminado">Tempo indeterminado (sem ciclos)</option>
-                                <option value="definido">Quantidade definida de ciclos</option>
+                                <option value="indeterminado">
+                                  Tempo indeterminado (sem ciclos)
+                                </option>
+                                <option value="definido">
+                                  Quantidade definida de ciclos
+                                </option>
                               </select>
                             </div>
                             {!tempoIndeterminadoSalario && (
@@ -6637,13 +5670,20 @@
                                       {s.titulo} • {labelFrequenciaSalario(s.frequencia)}
                                     </strong>
                                     <small>
-                                      {s.account_name} • Início: {formatarData(s.dataInicio)} •{" "}
+                                      {s.account_name} • Início:{" "}
+                                      {formatarData(s.dataInicio)} •{" "}
                                       {s.indeterminado
                                         ? "Tempo indeterminado"
                                         : `${s.ocorrencias} ciclo(s)`}
                                     </small>
                                   </div>
-                                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                                  <div
+                                    style={{
+                                      display: "flex",
+                                      gap: 8,
+                                      alignItems: "center",
+                                    }}
+                                  >
                                     <strong style={{ color: "#4ade80" }}>
                                       + {exibirValor(s.valor)}
                                     </strong>
@@ -6678,7 +5718,13 @@
                                     {nomeContaPorId(item.account_id)}
                                   </small>
                                 </div>
-                                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    gap: 8,
+                                    alignItems: "center",
+                                  }}
+                                >
                                   <strong style={{ color: "#4ade80" }}>
                                     + {exibirValor(item.amount)}
                                   </strong>
@@ -6768,7 +5814,13 @@
                                     {nomeContaPorId(item.account_id)}
                                   </small>
                                 </div>
-                                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    gap: 8,
+                                    alignItems: "center",
+                                  }}
+                                >
                                   <strong style={{ color: "#f87171" }}>
                                     - {exibirValor(item.amount)}
                                   </strong>
@@ -6889,13 +5941,22 @@
                               {transferencias.map((t) => (
                                 <div key={t.id} className="list-item">
                                   <div>
-                                    <strong>{t.description || "Transferência entre contas"}</strong>
+                                    <strong>
+                                      {t.description || "Transferência entre contas"}
+                                    </strong>
                                     <small>
-                                      {formatarData(t.transfer_date)} • {t.from_account_name} →{" "}
-                                      {t.to_account_name}
+                                      {formatarData(t.transfer_date)} •{" "}
+                                      {t.from_account_name} → {t.to_account_name}
                                     </small>
                                   </div>
-                                  <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                                  <div
+                                    style={{
+                                      display: "flex",
+                                      gap: 8,
+                                      alignItems: "center",
+                                      flexWrap: "wrap",
+                                    }}
+                                  >
                                     <strong>{exibirValor(t.amount)}</strong>
                                     <button
                                       type="button"
@@ -6997,7 +6058,13 @@
                                     {nomeContaPorId(c.account_id)}
                                   </small>
                                 </div>
-                                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    gap: 8,
+                                    alignItems: "center",
+                                  }}
+                                >
                                   <strong>{exibirValor(c.amount)}</strong>
                                   <span
                                     className={`badge ${
@@ -7095,7 +6162,9 @@
                                     onChange={(e) => setTipoRecorrencia(e.target.value)}
                                   >
                                     <option value="fixa">Conta fixa mensal</option>
-                                    <option value="parcelamento">Parcelamento / Financiamento</option>
+                                    <option value="parcelamento">
+                                      Parcelamento / Financiamento
+                                    </option>
                                   </select>
                                 </div>
 
@@ -7119,7 +6188,10 @@
                                       <input
                                         type="number"
                                         min="1"
-                                        max={Math.max(1, Number(totalParcelasFinanciamento) || 1)}
+                                        max={Math.max(
+                                          1,
+                                          Number(totalParcelasFinanciamento) || 1
+                                        )}
                                         required
                                         value={parcelaInicialRecorrente}
                                         onChange={(e) =>
@@ -7210,7 +6282,8 @@
                               {gruposRecorrentes.map((grupo) => {
                                 const aberta = Boolean(gruposExpandidos[grupo.chave]);
                                 const proxima =
-                                  grupo.itens.find((i) => i.status !== "paid") || grupo.itens[0];
+                                  grupo.itens.find((i) => i.status !== "paid") ||
+                                  grupo.itens[0];
 
                                 return (
                                   <div key={grupo.chave} className="group-card">
@@ -7218,13 +6291,23 @@
                                       <div>
                                         <strong>{grupo.nomeBase}</strong>
                                         <small>
-                                          {grupo.itens.length} parcela(s) • {grupo.pendentes} pendente(s) •{" "}
+                                          {grupo.itens.length} parcela(s) •{" "}
+                                          {grupo.pendentes} pendente(s) •{" "}
                                           {nomeContaPorId(grupo.accountId)}
-                                          {proxima ? ` • Próx.: ${formatarData(proxima.due_date)}` : ""}
+                                          {proxima
+                                            ? ` • Próx.: ${formatarData(proxima.due_date)}`
+                                            : ""}
                                         </small>
                                       </div>
 
-                                      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                                      <div
+                                        style={{
+                                          display: "flex",
+                                          gap: 8,
+                                          alignItems: "center",
+                                          flexWrap: "wrap",
+                                        }}
+                                      >
                                         <strong>{exibirValor(grupo.total)}</strong>
                                         <button
                                           type="button"
@@ -7249,13 +6332,24 @@
                                           <div key={c.id} className="list-item">
                                             <div>
                                               <strong>{c.description}</strong>
-                                              <small>Vencimento: {formatarData(c.due_date)}</small>
+                                              <small>
+                                                Vencimento: {formatarData(c.due_date)}
+                                              </small>
                                             </div>
-                                            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                                            <div
+                                              style={{
+                                                display: "flex",
+                                                gap: 8,
+                                                alignItems: "center",
+                                                flexWrap: "wrap",
+                                              }}
+                                            >
                                               <strong>{exibirValor(c.amount)}</strong>
                                               <span
                                                 className={`badge ${
-                                                  c.status === "paid" ? "badge-paid" : "badge-pending"
+                                                  c.status === "paid"
+                                                    ? "badge-paid"
+                                                    : "badge-pending"
                                                 }`}
                                               >
                                                 {c.status === "paid" ? "Paga" : "Pendente"}
@@ -7427,17 +6521,47 @@
 
                                 return (
                                   <div key={getCardId(c)} className="credit-card-box">
-                                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                    <div
+                                      style={{
+                                        display: "flex",
+                                        justifyContent: "space-between",
+                                        alignItems: "center",
+                                      }}
+                                    >
                                       <strong>{c.name}</strong>
-                                      <small>{c.last_four_digits ? `•••• ${c.last_four_digits}` : ""}</small>
+                                      <small>
+                                        {c.last_four_digits
+                                          ? `•••• ${c.last_four_digits}`
+                                          : ""}
+                                      </small>
                                     </div>
-                                    <div style={{ marginTop: 8, fontSize: 13, color: "#a1a1aa" }}>
-                                      Disponível: <strong style={{ color: "#fff" }}>{exibirValor(disp)}</strong> / {exibirValor(lim)}
+                                    <div
+                                      style={{
+                                        marginTop: 8,
+                                        fontSize: 13,
+                                        color: "#a1a1aa",
+                                      }}
+                                    >
+                                      Disponível:{" "}
+                                      <strong style={{ color: "#fff" }}>
+                                        {exibirValor(disp)}
+                                      </strong>{" "}
+                                      / {exibirValor(lim)}
                                     </div>
                                     <div className="progress-bar">
-                                      <div className="progress-fill" style={{ width: `${pct}%` }} />
+                                      <div
+                                        className="progress-fill"
+                                        style={{ width: `${pct}%` }}
+                                      />
                                     </div>
-                                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, color: "#71717a" }}>
+                                    <div
+                                      style={{
+                                        display: "flex",
+                                        justifyContent: "space-between",
+                                        fontSize: 11.5,
+                                        color: "#71717a",
+                                      }}
+                                    >
                                       <span>Fecha dia {c.closing_day || "-"}</span>
                                       <span>Vence dia {c.due_day || "-"}</span>
                                     </div>
@@ -7557,17 +6681,30 @@
                                   <div key={f.id} className="list-item">
                                     <div>
                                       <strong>
-                                        {nomeCartaoPorId(f.card_id)} • Ref. {formatarMesAno(String(f.reference_month || "").slice(0, 7))}
+                                        {nomeCartaoPorId(f.card_id)} • Ref.{" "}
+                                        {formatarMesAno(
+                                          String(f.reference_month || "").slice(0, 7)
+                                        )}
                                       </strong>
                                       <small>
-                                        Vencimento: {formatarData(f.due_date)} • Total: {moeda(f.total_amount)}
+                                        Vencimento: {formatarData(f.due_date)} • Total:{" "}
+                                        {moeda(f.total_amount)}
                                       </small>
                                     </div>
-                                    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                                    <div
+                                      style={{
+                                        display: "flex",
+                                        gap: 8,
+                                        alignItems: "center",
+                                        flexWrap: "wrap",
+                                      }}
+                                    >
                                       <strong>{exibirValor(restante)}</strong>
                                       <span
                                         className={`badge ${
-                                          f.status === "paid" ? "badge-paid" : "badge-pending"
+                                          f.status === "paid"
+                                            ? "badge-paid"
+                                            : "badge-pending"
                                         }`}
                                       >
                                         {f.status === "paid" ? "Paga" : "Aberta"}
@@ -7575,7 +6712,11 @@
                                       {f.status !== "paid" && restante > 0 && (
                                         <>
                                           <select
-                                            style={{ width: "auto", padding: "7px 10px", fontSize: 12.5 }}
+                                            style={{
+                                              width: "auto",
+                                              padding: "7px 10px",
+                                              fontSize: 12.5,
+                                            }}
                                             value={contasFaturaSelecionadas[f.id] || ""}
                                             onChange={(e) =>
                                               setContasFaturaSelecionadas((prev) => ({
@@ -7586,7 +6727,10 @@
                                           >
                                             <option value="">Conta...</option>
                                             {contas.map((c) => (
-                                              <option key={c.id ?? c.uuid} value={c.id ?? c.uuid}>
+                                              <option
+                                                key={c.id ?? c.uuid}
+                                                value={c.id ?? c.uuid}
+                                              >
                                                 {c.name}
                                               </option>
                                             ))}
@@ -7630,17 +6774,30 @@
                                   <div key={p.id} className="list-item">
                                     <div>
                                       <strong>
-                                        {compraRel?.description || "Parcela"} ({p.installment_number}/{p.total_installments})
+                                        {compraRel?.description || "Parcela"} (
+                                        {p.installment_number}/{p.total_installments})
                                       </strong>
                                       <small>
-                                        {compraRel ? nomeCartaoPorId(compraRel.card_id) : "Cartão"} • Venc. {formatarData(p.due_date)}
+                                        {compraRel
+                                          ? nomeCartaoPorId(compraRel.card_id)
+                                          : "Cartão"}{" "}
+                                        • Venc. {formatarData(p.due_date)}
                                       </small>
                                     </div>
-                                    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                                    <div
+                                      style={{
+                                        display: "flex",
+                                        gap: 8,
+                                        alignItems: "center",
+                                        flexWrap: "wrap",
+                                      }}
+                                    >
                                       <strong>{exibirValor(p.amount)}</strong>
                                       <span
                                         className={`badge ${
-                                          p.status === "paid" ? "badge-paid" : "badge-pending"
+                                          p.status === "paid"
+                                            ? "badge-paid"
+                                            : "badge-pending"
                                         }`}
                                       >
                                         {p.status === "paid" ? "Paga" : "Pendente"}
@@ -7648,7 +6805,11 @@
                                       {p.status !== "paid" && (
                                         <>
                                           <select
-                                            style={{ width: "auto", padding: "7px 10px", fontSize: 12.5 }}
+                                            style={{
+                                              width: "auto",
+                                              padding: "7px 10px",
+                                              fontSize: 12.5,
+                                            }}
                                             value={contasParcelaSelecionadas[p.id] || ""}
                                             onChange={(e) =>
                                               setContasParcelaSelecionadas((prev) => ({
@@ -7659,7 +6820,10 @@
                                           >
                                             <option value="">Conta...</option>
                                             {contas.map((c) => (
-                                              <option key={c.id ?? c.uuid} value={c.id ?? c.uuid}>
+                                              <option
+                                                key={c.id ?? c.uuid}
+                                                value={c.id ?? c.uuid}
+                                              >
                                                 {c.name}
                                               </option>
                                             ))}
@@ -7746,27 +6910,57 @@
                               {metas.map((m) => {
                                 const alvo = Number(m.alvo || 0);
                                 const atual = Number(m.atual || 0);
-                                const pct = alvo > 0 ? Math.min(100, (atual / alvo) * 100) : 0;
+                                const pct =
+                                  alvo > 0 ? Math.min(100, (atual / alvo) * 100) : 0;
 
                                 return (
                                   <div key={m.id} className="credit-card-box">
-                                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                                    <div
+                                      style={{
+                                        display: "flex",
+                                        justifyContent: "space-between",
+                                        alignItems: "center",
+                                        gap: 8,
+                                        flexWrap: "wrap",
+                                      }}
+                                    >
                                       <strong>{m.titulo}</strong>
                                       <span>{pct.toFixed(1)}%</span>
                                     </div>
-                                    <div style={{ marginTop: 6, fontSize: 13, color: "#a1a1aa" }}>
+                                    <div
+                                      style={{
+                                        marginTop: 6,
+                                        fontSize: 13,
+                                        color: "#a1a1aa",
+                                      }}
+                                    >
                                       {exibirValor(atual)} de {exibirValor(alvo)}
                                     </div>
                                     <div className="progress-bar">
-                                      <div className="progress-fill" style={{ width: `${pct}%` }} />
+                                      <div
+                                        className="progress-fill"
+                                        style={{ width: `${pct}%` }}
+                                      />
                                     </div>
-                                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10, alignItems: "center" }}>
+                                    <div
+                                      style={{
+                                        display: "flex",
+                                        gap: 8,
+                                        flexWrap: "wrap",
+                                        marginTop: 10,
+                                        alignItems: "center",
+                                      }}
+                                    >
                                       <input
                                         type="number"
                                         step="0.01"
                                         min="0.01"
                                         placeholder="Valor (R$)"
-                                        style={{ width: 130, padding: "8px 10px", fontSize: 13 }}
+                                        style={{
+                                          width: 130,
+                                          padding: "8px 10px",
+                                          fontSize: 13,
+                                        }}
                                         value={valoresAporteMeta[m.id] || ""}
                                         onChange={(e) =>
                                           setValoresAporteMeta((prev) => ({
@@ -7851,7 +7045,10 @@
                           <div className="list-item">
                             <div>
                               <strong>Contas a pagar pendentes</strong>
-                              <small>{contasPagar.filter((c) => c.status !== "paid").length} conta(s) em aberto</small>
+                              <small>
+                                {contasPagar.filter((c) => c.status !== "paid").length}{" "}
+                                conta(s) em aberto
+                              </small>
                             </div>
                             <strong>
                               {exibirValor(
@@ -7864,7 +7061,10 @@
                           <div className="list-item">
                             <div>
                               <strong>Faturas de cartão em aberto</strong>
-                              <small>{faturas.filter((f) => f.status !== "paid").length} fatura(s)</small>
+                              <small>
+                                {faturas.filter((f) => f.status !== "paid").length}{" "}
+                                fatura(s)
+                              </small>
                             </div>
                             <strong>
                               {exibirValor(
@@ -7875,7 +7075,8 @@
                                       acc +
                                       Math.max(
                                         0,
-                                        Number(f.total_amount || 0) - Number(f.paid_amount || 0)
+                                        Number(f.total_amount || 0) -
+                                          Number(f.paid_amount || 0)
                                       ),
                                     0
                                   )
@@ -7994,7 +7195,9 @@
           var el = document.getElementById("boot-status");
           if (el) {
             el.style.color = "#fca5a5";
-            el.textContent = "Falha ao carregar dependências: " + (err && err.message ? err.message : String(err));
+            el.textContent =
+              "Falha ao carregar dependências: " +
+              (err && err.message ? err.message : String(err));
           }
         });
     </script>
