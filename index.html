@@ -1130,7 +1130,7 @@
 
         if (isSecure && "serviceWorker" in navigator) {
           var swCode = [
-            "const CACHE_NAME = 'or-finance-pwa-v22';",
+            "const CACHE_NAME = 'or-finance-pwa-v23';",
             "self.addEventListener('install', (event) => {",
             "  self.skipWaiting();",
             "  event.waitUntil(caches.open(CACHE_NAME));",
@@ -1330,7 +1330,10 @@
         function capitalizar(texto) {
           const limpo = String(texto || "").trim();
           if (!limpo) return "";
-          return limpo.charAt(0).toUpperCase() + limpo.slice(1);
+          return limpo
+            .split(" ")
+            .map((p) => (p ? p.charAt(0).toUpperCase() + p.slice(1) : ""))
+            .join(" ");
         }
 
         function extrairValorNumerico(texto) {
@@ -1420,15 +1423,9 @@
           const num = Math.max(0, Number(valor || 0));
           const reais = Math.floor(num);
           const centavos = Math.round((num - reais) * 100);
-
           const parteReais = reais === 1 ? "1 real" : `${reais} reais`;
-
-          if (centavos === 0) {
-            return parteReais;
-          }
-
+          if (centavos === 0) return parteReais;
           const parteCentavos = centavos === 1 ? "1 centavo" : `${centavos} centavos`;
-
           return `${parteReais} e ${parteCentavos}`;
         }
 
@@ -1468,9 +1465,7 @@
             ) {
               score += 30;
             }
-            if (nome.includes("google")) {
-              score += 20;
-            }
+            if (nome.includes("google")) score += 20;
             if (
               nome.includes("microsoft") &&
               (nome.includes("francisca") ||
@@ -1479,9 +1474,7 @@
             ) {
               score += 18;
             }
-            if (nome.includes("espeak")) {
-              score -= 25;
-            }
+            if (nome.includes("espeak")) score -= 25;
             return score;
           };
 
@@ -1564,11 +1557,7 @@
                     disabled={carregando}
                     style={{ width: "100%", marginTop: 6 }}
                   >
-                    {carregando
-                      ? "Aguarde..."
-                      : modoCadastro
-                      ? "Criar conta"
-                      : "Entrar"}
+                    {carregando ? "Aguarde..." : modoCadastro ? "Criar conta" : "Entrar"}
                   </button>
                 </form>
 
@@ -1578,9 +1567,7 @@
                   style={{ width: "100%", marginTop: 12 }}
                   onClick={() => setModoCadastro((prev) => !prev)}
                 >
-                  {modoCadastro
-                    ? "Já tenho conta — Entrar"
-                    : "Não tem conta? Cadastre-se"}
+                  {modoCadastro ? "Já tenho conta — Entrar" : "Não tem conta? Cadastre-se"}
                 </button>
               </div>
             </div>
@@ -1628,7 +1615,7 @@
               id: 1,
               autor: "ia",
               texto:
-                "Olá! Eu sou a OR IA.\n\nPronta para usar sem configurar nada: fale ou digite do seu jeito (ex: \"Gastei 15 na padaria\", \"Recebi 200 de serviço\", \"Transferir 100 do Nubank para o Santander\", \"Guardar 300 na meta moto\" ou \"Qual meu saldo?\").",
+                "Olá! Eu sou a OR IA.\n\nPronta para usar sem configurar nada: fale ou digite para criar conta, mudar nome de conta, registrar gastos, entradas, transferências, metas ou consultar seu saldo.",
             },
           ]);
           const [perguntaIA, setPerguntaIA] = useState("");
@@ -1853,9 +1840,7 @@
               .eq("user_id", uid)
               .order("transfer_date", { ascending: false });
 
-            if (error) {
-              return [];
-            }
+            if (error) return [];
 
             const normalizadas = (data || []).map((t) => ({
               id: t.id,
@@ -1882,9 +1867,7 @@
               .eq("user_id", uid)
               .order("created_at", { ascending: false });
 
-            if (error) {
-              return [];
-            }
+            if (error) return [];
 
             const normalizados = (data || []).map((s) => {
               const occ = Number(s.occurrences ?? 0);
@@ -1916,9 +1899,7 @@
               .eq("user_id", uid)
               .order("created_at", { ascending: false });
 
-            if (error) {
-              return [];
-            }
+            if (error) return [];
 
             const normalizadas = (data || []).map((m) => ({
               id: m.id,
@@ -2309,7 +2290,11 @@
               return !excluirId || cid !== excluirId;
             });
 
-            for (const c of candidatos) {
+            const ordenados = [...candidatos].sort(
+              (a, b) => normalizarTexto(b.name).length - normalizarTexto(a.name).length
+            );
+
+            for (const c of ordenados) {
               const nomeNorm = normalizarTexto(c.name);
               if (!nomeNorm) continue;
               if (limpo.includes(nomeNorm)) {
@@ -2406,6 +2391,152 @@
               .trim();
 
             return desc;
+          }
+
+          async function criarContaViaIA(textoBruto, falarResposta) {
+            if (!userId) return;
+            const norm = normalizarTexto(textoBruto);
+
+            let tipo = "corrente";
+            if (/\b(poupanca|cofrinho|reserva)\b/.test(norm)) {
+              tipo = "poupanca";
+            } else if (/\b(dinheiro|especie|carteira)\b/.test(norm)) {
+              tipo = "cash";
+            }
+
+            const saldoInicial = extrairValorNumerico(textoBruto);
+
+            let nomeExtraido = "";
+            const matchNome = textoBruto.match(
+              /(?:chamada|chamado|com\s+nome(?:\s+de)?|nome\s+(?:de)?|de\s+nome|tipo\s+poupan[çc]a\s+chamada|conta\s+(?:poupan[çc]a|corrente|dinheiro)?\s*(?:chamada|chamado)?)\s+["']?([a-zà-ú0-9\s_-]{2,35}?)["']?(?:\s+(?:com\s+saldo|no\s+valor|de\s+r\$|com\s+r\$|\d)|$)/i
+            );
+            if (matchNome && matchNome[1]) {
+              nomeExtraido = matchNome[1].trim();
+            } else {
+              const matchSimples = textoBruto.match(
+                /(?:criar|cria|nova|novo|adiciona|adicionar)\s+(?:uma\s+|um\s+)?conta(?:\s+(?:poupan[çc]a|corrente|dinheiro\s+em\s+esp[eé]cie|dinheiro))?\s+(?:de\s+|do\s+|da\s+)?([a-zà-ú0-9\s_-]{2,30}?)(?:\s+(?:com|no|de\s+r\$|\d)|$)/i
+              );
+              if (matchSimples && matchSimples[1]) {
+                nomeExtraido = matchSimples[1].trim();
+              }
+            }
+
+            nomeExtraido = nomeExtraido
+              .replace(/^(?:de|do|da|chamada|chamado|nome)\s+/i, "")
+              .replace(/\s+(?:com\s+saldo|com\s+\d+|r\$.*)$/i, "")
+              .trim();
+
+            if (!nomeExtraido) {
+              if (tipo === "poupanca") nomeExtraido = "Poupança";
+              else if (tipo === "cash") nomeExtraido = "Dinheiro em espécie";
+              else nomeExtraido = "Nova Conta";
+            }
+
+            const nomeFinal = capitalizar(nomeExtraido);
+
+            const { data: criada, error } = await supabase
+              .from("accounts")
+              .insert({
+                user_id: userId,
+                name: nomeFinal,
+                type: tipo,
+                balance: saldoInicial || 0,
+              })
+              .select("*")
+              .maybeSingle();
+
+            if (error) {
+              responderIA(`❌ Não consegui criar a conta: ${error.message}`, {
+                falarResposta,
+                falaCurta: "Não consegui criar a conta.",
+              });
+              return;
+            }
+
+            await carregarContas();
+            responderIA(
+              `✅ Conta criada: "${criada?.name || nomeFinal}" (${labelTipoConta(
+                tipo
+              )}) com saldo inicial de ${moeda(saldoInicial || 0)}.`,
+              {
+                falarResposta,
+                falaCurta: `Criei a conta ${nomeFinal} com saldo de ${valorPorExtensoCurto(
+                  saldoInicial || 0
+                )}.`,
+              }
+            );
+          }
+
+          async function modificarTituloContaViaIA(textoBruto, falarResposta) {
+            if (!userId || !contas.length) {
+              responderIA("⚠️ Nenhuma conta encontrada para alterar o título.", {
+                falarResposta,
+                falaCurta: "Você não tem contas cadastradas.",
+              });
+              return;
+            }
+
+            const contaAlvo = localizarConta(textoBruto);
+            if (!contaAlvo) {
+              responderIA(
+                "⚠️ Não identifiquei qual conta você quer renomear. Diga o nome atual e o novo título, ex: \"Mudar nome da conta Nubank para Nubank Principal\".",
+                {
+                  falarResposta,
+                  falaCurta: "Diga o nome atual da conta e o novo título.",
+                }
+              );
+              return;
+            }
+
+            let novoTitulo = "";
+            const matchPara = textoBruto.match(
+              /(?:para|pra|pro|como)\s+["']?([a-zà-ú0-9\s._-]{2,40}?)["']?$/i
+            );
+            if (matchPara && matchPara[1]) {
+              novoTitulo = matchPara[1].trim();
+            }
+
+            novoTitulo = novoTitulo
+              .replace(/^(?:o\s+nome|o\s+titulo|t[ií]tulo|conta)\s+(?:de\s+|para\s+)?/i, "")
+              .trim();
+
+            if (!novoTitulo || novoTitulo.length < 2) {
+              responderIA(
+                `⚠️ Informe o novo título para a conta "${contaAlvo.name}".`,
+                {
+                  falarResposta,
+                  falaCurta: `Informe o novo título para a conta ${contaAlvo.name}.`,
+                }
+              );
+              return;
+            }
+
+            const tituloFormatado = capitalizar(novoTitulo);
+            const idConta = contaAlvo.id ?? contaAlvo.uuid;
+            const colId = contaAlvo.id !== undefined ? "id" : "uuid";
+
+            const { error } = await supabase
+              .from("accounts")
+              .update({ name: tituloFormatado })
+              .eq(colId, idConta)
+              .eq("user_id", userId);
+
+            if (error) {
+              responderIA(`❌ Erro ao alterar o título da conta: ${error.message}`, {
+                falarResposta,
+                falaCurta: "Não consegui alterar o título da conta.",
+              });
+              return;
+            }
+
+            await carregarContas();
+            responderIA(
+              `✅ Título da conta atualizado: "${contaAlvo.name}" → "${tituloFormatado}".`,
+              {
+                falarResposta,
+                falaCurta: `Alterei o nome da conta ${contaAlvo.name} para ${tituloFormatado}.`,
+              }
+            );
           }
 
           async function registrarDespesaRapida(valorNum, restoBruto, textoCompleto, falarResposta) {
@@ -2707,9 +2838,7 @@
             utterance.pitch = 1.02;
 
             const vozPt = escolherMelhorVozPtBr();
-            if (vozPt) {
-              utterance.voice = vozPt;
-            }
+            if (vozPt) utterance.voice = vozPt;
 
             utterance.onstart = () => {
               if (modoJarvisRef.current) {
@@ -3228,7 +3357,7 @@
           }
 
           // =========================================================================
-          // MOTOR LOCAL EXPANDIDO (SEM PRECISAR DE CHAVE OU CONFIGURAÇÃO)
+          // MOTOR LOCAL EXPANDIDO (CRIAR CONTA, RENOMEAR CONTA, LANÇAMENTOS E MAIS)
           // =========================================================================
           async function processarComandoIA(textoOriginal, opcoes = {}) {
             const texto = String(textoOriginal || "").trim();
@@ -3262,7 +3391,29 @@
                 0
               );
 
-              // 1. Transferência entre contas
+              // 1. Modificar título / renomear conta
+              if (
+                /\b(mudar|muda|alterar|altera|renomear|renomeia|trocar|troca)\b/.test(lower) &&
+                /\b(nome|titulo)\b/.test(lower) &&
+                /\bconta\b/.test(lower)
+              ) {
+                await modificarTituloContaViaIA(texto, falarResposta);
+                return;
+              }
+
+              // 2. Criar nova conta
+              if (
+                /\b(criar|cria|abrir|abre|adicionar|adiciona|cadastrar|cadastra|nova|novo)\b/.test(
+                  lower
+                ) &&
+                /\bconta\b/.test(lower) &&
+                !/\b(pagar|recorrente|fatura)\b/.test(lower)
+              ) {
+                await criarContaViaIA(texto, falarResposta);
+                return;
+              }
+
+              // 3. Transferência entre contas
               if (
                 /\b(transferir|transfere|transferencia|passar|mover|mandar)\b/.test(lower) &&
                 contas.length >= 2
@@ -3305,7 +3456,7 @@
                 }
               }
 
-              // 2. Aporte em meta
+              // 4. Aporte em meta
               if (
                 /\bmeta/.test(lower) &&
                 /\b(adicionar|guardar|depositar|colocar|somar|aportar|botar)\b/.test(lower)
@@ -3331,7 +3482,7 @@
                 }
               }
 
-              // 3. Saída / gasto / compra
+              // 5. Saída / gasto / compra
               const matchSaida = texto.match(
                 /(?:^|\b)(?:gastei|gasto|paguei|sa[ií]da|comprei|torrei|mandei\s+de\s+gasto|deixei|saiu)\s+(?:um|uma|o|a|r\$|\s)*(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)(?:\s+reais?)?(?:\s+(?:e\s+(\d{1,2})\s*(?:centavos?)?))?(?:\s+(.+))?/i
               );
@@ -3353,7 +3504,7 @@
                 }
               }
 
-              // 4. Entrada / recebimento
+              // 6. Entrada / recebimento
               const matchEntrada = texto.match(
                 /(?:^|\b)(?:recebi|ganhei|entrada|entrou|depositei|faturei|pingou)\s+(?:um|uma|o|a|r\$|\s)*(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)(?:\s+reais?)?(?:\s+(?:e\s+(\d{1,2})\s*(?:centavos?)?))?(?:\s+(.+))?/i
               );
@@ -3375,7 +3526,7 @@
                 }
               }
 
-              // 5. Consultas de saldo, metas, contas e resumo
+              // 7. Consultas de saldo, metas, contas e resumo
               const contaEspecifica = localizarConta(texto);
               let resposta = "";
               let falaCurta = "";
@@ -4561,10 +4712,11 @@
             alert("Compra registrada com sucesso!");
           }
 
-          async function criarMetaDados({ titulo, alvo, atual }) {
-            const tituloLimpo = capitalizar(titulo || "Meta");
-            const alvoNum = Number(alvo || 0);
-            const atualNum = Number(atual || 0);
+          async function adicionarMeta(e) {
+            e.preventDefault();
+            const tituloLimpo = capitalizar(tituloMeta || "Meta");
+            const alvoNum = Number(valorAlvoMeta || 0);
+            const atualNum = Number(valorAtualMeta || 0);
 
             let novaMeta = {
               id: Date.now(),
@@ -4594,16 +4746,6 @@
             const atualizadas = [novaMeta, ...metas];
             setMetas(atualizadas);
             salvarMetasLocal(atualizadas);
-            return novaMeta;
-          }
-
-          async function adicionarMeta(e) {
-            e.preventDefault();
-            await criarMetaDados({
-              titulo: tituloMeta,
-              alvo: valorAlvoMeta,
-              atual: valorAtualMeta,
-            });
             setTituloMeta("");
             setValorAlvoMeta("");
             setValorAtualMeta("");
@@ -5022,8 +5164,9 @@
                                 inferior direito para conversar sem tocar na tela até encerrar.
                               </div>
                               <div>
-                                <strong>2. Pronto para usar:</strong> Fale ou digite gastos,
-                                entradas, transferências, metas ou peça seu saldo direto na OR IA.
+                                <strong>2. Contas e lançamentos:</strong> Fale ou digite para
+                                criar conta, mudar título de conta, registrar gastos, entradas,
+                                transferências, metas ou ver seu saldo.
                               </div>
                               <div>
                                 <strong>3. Metas com qualquer valor:</strong> Digite qualquer valor
@@ -5305,9 +5448,16 @@
                           <button
                             type="button"
                             className="ia-chip"
+                            onClick={() => processarComandoIA("Criar conta poupança com 100")}
+                          >
+                            Criar conta
+                          </button>
+                          <button
+                            type="button"
+                            className="ia-chip"
                             onClick={() => processarComandoIA("Gastei R$ 2,50 com uma pipoca")}
                           >
-                            Ex: Gastei R$ 2,50 com pipoca
+                            Gastei R$ 2,50
                           </button>
                           <button
                             type="button"
@@ -5322,15 +5472,6 @@
                             onClick={() => processarComandoIA("Quais são minhas metas?")}
                           >
                             Ver metas
-                          </button>
-                          <button
-                            type="button"
-                            className="ia-chip"
-                            onClick={() =>
-                              processarComandoIA("Quais contas tenho a pagar?")
-                            }
-                          >
-                            Próximas contas
                           </button>
                         </div>
 
